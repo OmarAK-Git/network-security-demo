@@ -651,18 +651,99 @@ function threatPad(x, z, color){
   scene.add(pad);
   return pad;
 }
+function portSpike(x, z, h){
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.12, 0.18, h, 6),
+    matL(0x6a7d8f)
+  );
+  pole.position.y = h * 0.5;
+  const tip = new THREE.Mesh(
+    new THREE.ConeGeometry(0.28, 0.55, 6),
+    new THREE.MeshLambertMaterial({ color: 0x4ad4a8, emissive: 0x2a8f6e, emissiveIntensity: 0.35 })
+  );
+  tip.position.y = h + 0.2;
+  g.add(pole, tip);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return g;
+}
+function glassPortalRing(x, z, rInner, rOuter, y){
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(rInner, rOuter, 28),
+    new THREE.MeshLambertMaterial({
+      color: 0xa8d8e8, transparent: true, opacity: 0.55,
+      emissive: 0x88c8d8, emissiveIntensity: 0.35, side: THREE.DoubleSide
+    })
+  );
+  ring.position.set(x, y, z);
+  ring.rotation.x = -Math.PI / 2;
+  scene.add(ring);
+  return ring;
+}
+function makeLabelSprite(text, color){
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 64);
+  ctx.fillStyle = 'rgba(42,30,21,0.72)';
+  ctx.fillRect(8, 10, 240, 44);
+  ctx.font = '700 22px ui-monospace, Consolas, monospace';
+  ctx.fillStyle = color || '#fff9ec';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 32);
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false }));
+  sp.scale.set(4.2, 1.05, 1);
+  return sp;
+}
+function stationTalker(x, z, bodyColor, accent){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.45, 0.9, 4, 8),
+    new THREE.MeshLambertMaterial({ color: bodyColor, emissive: bodyColor, emissiveIntensity: 0.16 })
+  );
+  body.position.y = 1.35;
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 10, 8),
+    matL(0xf2d6b3)
+  );
+  head.position.y = 2.35;
+  const sash = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.18, 0.55),
+    new THREE.MeshLambertMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.22 })
+  );
+  sash.position.y = 1.55;
+  g.add(body, head, sash);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  return g;
+}
 
 zonePatch(-16, -2, 14, 0x8aa8c4, 0.32);
 serverRack(-22, -6);
 serverRack(-20, -10);
+[[-25, -5, 2.4], [-24, -9, 3.1], [-19, -4, 2.7], [-18, -12, 3.4], [-26, -11, 2.2]].forEach((p) => portSpike(p[0], p[1], p[2]));
 zonePatch(-10, -18, 12, 0xd4673a, 0.18);
 glassPortal(-10, -24, 0.2);
 glassPortal(-6, -20, -0.4);
-const threatPads = [
-  threatPad(12, -10, PAL.inkMute),
-  threatPad(24, -4, PAL.coral),
-  threatPad(30, -8, 0x6a9ab8)
+glassPortalRing(-9, -22, 1.6, 2.1, 0.35);
+glassPortalRing(-9, -22, 2.3, 2.7, 0.55);
+glassPortalRing(-5.5, -19.5, 1.4, 1.9, 0.4);
+const threatPadMeta = [
+  { x: 12, z: -10, color: PAL.inkMute, label: 'on-site', ink: '#f5ecd9' },
+  { x: 24, z: -4, color: PAL.coral, label: 'AWS', ink: '#fff9ec' },
+  { x: 30, z: -8, color: 0x6a9ab8, label: 'Azure', ink: '#fff9ec' }
 ];
+const threatPads = threatPadMeta.map((m) => {
+  const pad = threatPad(m.x, m.z, m.color);
+  const lab = makeLabelSprite(m.label, m.ink);
+  lab.position.set(m.x, 1.6, m.z);
+  scene.add(lab);
+  return pad;
+});
 for(let i = 0; i < threatPads.length - 1; i++){
   const a = threatPads[i].position, b = threatPads[i + 1].position;
   const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
@@ -675,6 +756,10 @@ for(let i = 0; i < threatPads.length - 1; i++){
   scene.add(link);
 }
 zonePatch(18, -6, 14, 0xe8b174, 0.26);
+/* talkers at NMAP / Burp / Threat stations (ST coords mirrored; ST declared later) */
+stationTalker(-22, -4.8, PAL.sage, 0x6a7d8f);
+stationTalker(-5.5, -24.5, 0xe8b174, PAL.coral);
+stationTalker(21, -1.5, PAL.sage, 0xe8b174);
 
 function blobShadow(radius){
   const m = new THREE.Mesh(
@@ -780,6 +865,7 @@ function collectGem(c){
   if(cnumEl) cnumEl.textContent = collectedCount;
   showCard('gem:' + c.F.stage + ':' + c.stageIdx, gemCardHTML(c.F, c.i), !!c.F.final);
   progressTarget = collectedCount / TOTAL_FINDINGS;
+  if(c.F.final && c.F.stage === 'threat') fireConfetti(c.gem.position);
   say('collected: ' + c.F.t);
 }
 
@@ -1043,6 +1129,7 @@ function showCard(owner, html, gold){
     cardEl.classList.toggle('gold', !!gold);
     cardEl.classList.add('on');
   }
+  if(owner === 'closing' && collectedCount >= TOTAL_FINDINGS) fireConfetti(ST.closing.pos);
 }
 function hideCard(){
   cardOwner = null;
@@ -1052,6 +1139,65 @@ let mode = 'guided';
 let camYaw = 0, camPitch = 0.48, camDist = 13;
 let dragging = false, lastDragT = -10, dragLX = 0, dragLY = 0;
 const warpRings = [];
+const CONFETTI_COLORS = [PAL.cream, PAL.coral, PAL.coralSoft, PAL.sage, PAL.creamDeep, PAL.coralDeep];
+let confettiFired = false;
+const confettiParts = [];
+function fireConfetti(origin){
+  if(confettiFired) return;
+  confettiFired = true;
+  const pos = origin ? origin.clone() : scout.position.clone();
+  const count = RM ? 8 : 32;
+  const life = RM ? 0.35 : 2.4;
+  const spread = RM ? 1.2 : 2.8;
+  for(let i = 0; i < count; i++){
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(RM ? 0.1 : 0.16, RM ? 0.14 : 0.22),
+      new THREE.MeshBasicMaterial({
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        transparent: true,
+        opacity: RM ? 0.55 : 0.92,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      })
+    );
+    mesh.position.set(
+      pos.x + (Math.random() - 0.5) * spread,
+      pos.y + 1.6 + Math.random() * 1.4,
+      pos.z + (Math.random() - 0.5) * spread
+    );
+    scene.add(mesh);
+    confettiParts.push({
+      mesh,
+      vx: (Math.random() - 0.5) * (RM ? 2 : 5),
+      vy: 2.2 + Math.random() * (RM ? 1.5 : 4),
+      vz: (Math.random() - 0.5) * (RM ? 2 : 5),
+      spin: (Math.random() - 0.5) * (RM ? 3 : 8),
+      life,
+      age: 0
+    });
+  }
+}
+function confettiTick(dt){
+  for(let i = confettiParts.length - 1; i >= 0; i--){
+    const p = confettiParts[i];
+    p.age += dt;
+    if(p.age >= p.life){
+      scene.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      p.mesh.material.dispose();
+      confettiParts.splice(i, 1);
+      continue;
+    }
+    const t = p.age / p.life;
+    p.vy -= 9.5 * dt;
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    p.mesh.rotation.z += p.spin * dt;
+    p.mesh.lookAt(camera.position);
+    p.mesh.material.opacity = (RM ? 0.55 : 0.92) * (1 - t * t);
+  }
+}
 function showTitle(){
   titleShown = true;
   titleEl.classList.remove('hidden');
@@ -1120,6 +1266,14 @@ function resetGame(){
   progressTarget = 0;
   progress = 0;
   applySkyProgress(0);
+  confettiFired = false;
+  for(let i = confettiParts.length - 1; i >= 0; i--){
+    const p = confettiParts[i];
+    scene.remove(p.mesh);
+    p.mesh.geometry.dispose();
+    p.mesh.material.dispose();
+    confettiParts.splice(i, 1);
+  }
   warpHub();
   say('cold reset — gems restored, counter 0');
 }
@@ -1306,6 +1460,7 @@ function tick(){
     ring.material.opacity = Math.max(0, 0.9 - ring.userData.t * 1.4);
     if(ring.userData.t > 0.65){ scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); warpRings.splice(i, 1); }
   }
+  confettiTick(dt);
 
   if(RM) progress = progressTarget;
   else progress += (progressTarget - progress) * (1 - Math.pow(0.02, dt));

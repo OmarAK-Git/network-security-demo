@@ -651,7 +651,7 @@
         {
             "id": "S3-T2",
             "title": "Zone props + talkers cast",
-            "status": "pending",
+            "status": "done",
             "tier": "T2",
             "type": "task",
             "priority": "nice",
@@ -681,14 +681,21 @@
             "implementation_agent": "implementer",
             "verification_agent": "skeptic-verifier",
             "run_dir": ".workflow/S3-T2",
-            "attempts": 0,
+            "attempts": 1,
             "max_retries": 1,
-            "evidence": []
+            "evidence": [
+                ".workflow/S3-T2/results/verifier-result.md",
+                ".workflow/S3-T2/results/code-review-result.md",
+                ".workflow/S3-T2/results/implementer-result.md",
+                ".workflow/S3-T2/screenshots/nmap-zone.png",
+                ".workflow/S3-T2/screenshots/burp-zone.png",
+                ".workflow/S3-T2/screenshots/threat-zone-clean.png"
+            ]
         },
         {
             "id": "S3-T3",
             "title": "Finale confetti + audio-free juice",
-            "status": "pending",
+            "status": "done",
             "tier": "T2",
             "type": "task",
             "priority": "nice",
@@ -718,9 +725,13 @@
             "implementation_agent": "implementer",
             "verification_agent": "skeptic-verifier",
             "run_dir": ".workflow/S3-T3",
-            "attempts": 0,
+            "attempts": 1,
             "max_retries": 1,
-            "evidence": []
+            "evidence": [
+                ".workflow/S3-T3/results/verifier-result.md",
+                ".workflow/S3-T3/results/code-review-result.md",
+                ".workflow/S3-T3/results/implementer-result.md"
+            ]
         },
         {
             "id": "S3-T4",

@@ -2,14 +2,14 @@
 
 ## Game implementation
 
-- Sprint 0: complete (S0-GE PASS)
-- Sprint 1: complete (S1-GE PASS)
-- Sprint 2: complete — S2-GE **GATE_VERDICT: PASS** via `cursor-grok-4.5-high` (Opus unavailable; gates use Grok)
-- Sprint 3: draining optional polish
-- Ship status: **content-complete demo shippable**; timing rehearsal remains human residual
+- Sprint 0–2: complete (S2-GE GATE_VERDICT PASS, Grok)
+- Sprint 3: S3-T1..T4 done; S3-GE next
+- Ship status: content-complete + optional polish landed
 
-## Evidence (gates)
+## Evidence (recent)
 
-- S0-GE: `.workflow/S0-GE/results/verifier-result.md` — GATE_VERDICT: PASS
-- S1-GE: `.workflow/S1-GE/results/verifier-result.md` — GATE_VERDICT: PASS
-- S2-GE: `.workflow/S2-GE/results/verifier-result.md` — GATE_VERDICT: PASS (Grok); test-runner PASS
+- S2-GE: `.workflow/S2-GE/results/verifier-result.md` — PASS (Grok)
+- S3-T1: `.workflow/S3-T1/results/verifier-result.md`
+- S3-T2: `.workflow/S3-T2/results/verifier-result.md` + screenshots/
+- S3-T3: `.workflow/S3-T3/results/verifier-result.md`
+- S3-T4: `.workflow/S3-T4/results/verifier-result.md`
