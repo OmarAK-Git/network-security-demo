@@ -355,7 +355,7 @@
                   {
                       "id":  "S1-T5",
                       "title":  "Reset key R",
-                      "status":  "in_progress",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -390,13 +390,15 @@
                       "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S1-T5/results/verifier-result.md",
+                                       ".workflow/S1-T5/results/code-review-result.md",
+                                       ".workflow/S1-T5/results/implementer-result.md"
                                    ]
                   },
                   {
                       "id":  "S1-GE",
                       "title":  "Gate: vertical slice",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T3",
                       "type":  "phase_exit",
                       "priority":  "must",
@@ -435,7 +437,7 @@
                       "verification_agent":  "skeptic-verifier",
                       "run_mode":  "in_session_opus",
                       "run_dir":  ".workflow/S1-GE",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 

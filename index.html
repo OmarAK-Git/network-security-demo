@@ -231,6 +231,7 @@
       <tr><td><kbd>5</kbd></td><td>the trust map</td></tr>
       <tr><td><kbd>6</kbd></td><td>the debrief</td></tr>
       <tr><td><kbd>ESC</kbd></td><td>close cards / help, then return to hub</td></tr>
+      <tr><td><kbd>R</kbd></td><td>cold reset — restore gems, counter 0, warp hub</td></tr>
       <tr><td><kbd>H</kbd></td><td>toggle this panel</td></tr>
     </table>
     <div class="foot">you can never get stuck. worst case, press ESC.</div>
@@ -524,6 +525,7 @@ const ST = {
   closing: { pos: new THREE.Vector3(18, 0, 14),  key: 6, label: 'the debrief' },
 };
 const ORDER = ['plaza', 'nmap', 'burp', 'threat', 'closing'];
+const visited = new Set();
 
 const STOP_KEYS = [null, 'plaza', 'nmap', 'burp', 'threat', 'closing'];
 const SECTION_STOP = { plaza: 1, nmap: 2, burp: 3, threat: 4, closing: 5 };
@@ -589,6 +591,7 @@ function anyDriveHeld(){
 
 function arriveStop(k){
   const key = STOP_KEYS[k];
+  if(key) visited.add(key);
   if(!key) say('hub — hold ↑ or W to walk the route');
   else say('stop: ' + (ST[key] ? ST[key].label : key));
 }
@@ -686,6 +689,7 @@ function warpFX(pos){
 function warpTo(key){
   if(!started) startGame();
   hideCard();
+  visited.add(key);
   const P = ST[key].pos;
   const k = SECTION_STOP[key];
   if(mode === 'guided'){
@@ -714,6 +718,23 @@ function warpHub(){
   if(mode === 'guided'){ tour.s = tour.stopS[0]; tour.v = 0; tour.lock = anyDriveHeld(); }
   warpFX(scout.position);
   say('back at the hub — hold ↑ or W to continue');
+}
+function resetGame(){
+  hideCard();
+  collectedCount = 0;
+  if(cnumEl) cnumEl.textContent = '0';
+  visited.clear();
+  for(const c of collectibles){
+    c.taken = false;
+    c.popT = 0;
+    c.gem.visible = true;
+    c.gem.scale.setScalar(1);
+    c.halo.visible = true;
+    c.halo.material.opacity = 0.7;
+    c.sh.visible = true;
+  }
+  warpHub();
+  say('cold reset — gems restored, counter 0');
 }
 
 function say(msg){
@@ -779,6 +800,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if(k === '1'){ showTitle(); return; }
+  if(k === 'r' || k === 'R'){
+    if(!started || titleShown) return;
+    resetGame();
+    return;
+  }
   const map = { '2': 'plaza', '3': 'nmap', '4': 'burp', '5': 'threat', '6': 'closing' };
   if(map[k]){ warpTo(map[k]); return; }
   keys[k.toLowerCase()] = true;
