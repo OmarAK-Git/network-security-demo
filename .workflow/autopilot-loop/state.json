@@ -2,36 +2,33 @@
     "active_run": {
         "blocked": [],
         "evidence": [
-            ".workflow/S0-GE/results/verifier-result.md",
-            ".workflow/S1-GE/results/verifier-result.md",
-            ".workflow/S2-GE/results/test-runner-result.md",
-            ".workflow/S2-GE/results/verifier-result.md"
+            ".workflow/S2-GE/results/verifier-result.md",
+            ".workflow/S3-T1/results/verifier-result.md",
+            ".workflow/S3-T2/results/verifier-result.md",
+            ".workflow/S3-T3/results/verifier-result.md",
+            ".workflow/S3-T4/results/verifier-result.md",
+            ".workflow/S3-GE/results/test-runner-result.md",
+            ".workflow/S3-GE/results/verifier-result.md"
         ],
-        "updated_at": "2026-07-29T16:05:00-04:00",
-        "stop_reason": null,
-        "next_runnable": "S3-T1",
-        "flags": ["draining", "sprint-3", "gate_model_grok"],
+        "updated_at": "2026-07-29T16:15:00-04:00",
+        "stop_reason": "queue_drained",
+        "next_runnable": null,
+        "flags": ["drained", "gate_model_grok"],
         "human_needed": [
-            "S2-T2/S2-GE: ~10-min narration timing rehearsal on presentation setup",
-            "S2-T3: physical projector-distance readability"
+            "~10-min narration timing dry run on presentation setup",
+            "Projector-distance fallback readability",
+            "LAPTOP_LAUNCH: confirm npx serve on presentation laptop"
         ],
         "completed_this_run": [
-            "S0-T1",
-            "S0-T2",
-            "S0-GE",
-            "S1-T1",
-            "S1-T2",
-            "S1-T3",
-            "S1-T4",
-            "S1-T5",
-            "S1-GE",
-            "S2-T1",
-            "S2-T2",
-            "S2-T3",
-            "S2-GE"
+            "S2-GE",
+            "S3-T1",
+            "S3-T4",
+            "S3-T2",
+            "S3-T3",
+            "S3-GE"
         ],
-        "status": "running",
-        "item_id": "S3-T1"
+        "status": "stopped",
+        "item_id": null
     },
     "queue_path": ".workflow/autopilot-queue.json",
     "goal": "Bounded GSD autopilot loop for ACME Exposure Hunt."

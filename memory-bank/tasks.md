@@ -3,15 +3,11 @@
 ## Must-ship path
 
 - Sprint 0–2: **done** (S2-GE PASS via Grok)
-- Ship gate: S2-GE **PASS**
 
 ## Optional Sprint 3
 
-- S3-T1: **done** — collapsible term + progress sky
-- S3-T2: **done** — zone props + talkers
-- S3-T3: **done** — finale confetti
-- S3-T4: **done** — serve primary launch (laptop provisional)
-- S3-GE: in progress / pending gate
+- S3-T1..S3-T4: **done**
+- S3-GE: **done** — GATE_VERDICT PASS (Grok)
 
 ## Human residuals
 

@@ -779,7 +779,7 @@
         {
             "id": "S3-GE",
             "title": "Gate: polish optional",
-            "status": "pending",
+            "status": "done",
             "tier": "T3",
             "type": "phase_exit",
             "priority": "nice",
@@ -814,9 +814,12 @@
             "verification_agent": "skeptic-verifier",
             "run_mode": "in_session_grok",
             "run_dir": ".workflow/S3-GE",
-            "attempts": 0,
+            "attempts": 1,
             "max_retries": 1,
-            "evidence": []
+            "evidence": [
+                ".workflow/S3-GE/results/verifier-result.md",
+                ".workflow/S3-GE/results/test-runner-result.md"
+            ]
         }
     ]
 }

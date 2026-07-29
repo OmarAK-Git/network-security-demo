@@ -2,14 +2,16 @@
 
 ## Current state
 
-Must-ship path complete. Sprint 3 polish items S3-T1..T4 done; running S3-GE (Grok gate, Opus unavailable).
+**Queue drained** for must-ship and Sprint 3 nice polish. S2-GE and S3-GE both PASS via `cursor-grok-4.5-high` (Opus unavailable).
 
 ## Launch (presenter)
 
-Primary: `npx --yes serve -l 5173 .` → http://localhost:5173/  
-Optional try-first: `start .\index.html` (Chrome may block ES modules on file://)  
-LAPTOP_LAUNCH: provisional until confirmed on presentation laptop.
+1. Pre-cache once online: `npx --yes serve -l 5173 .`
+2. Talk day: same command → open `http://localhost:5173/`
+3. Optional try-first: `start .\index.html` (may fail on Chrome `file://` ES modules)
 
-## Locked
+## Human before talk
 
-Path A; offline Three r160; NMAP→Burp→Threat; gate model Grok (`in_session_grok`).
+- Timed ~10-min narrated dry run
+- Confirm launch on presentation laptop (LAPTOP_LAUNCH provisional)
+- Projector-distance fallback glance
