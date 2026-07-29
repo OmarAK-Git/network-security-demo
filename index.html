@@ -241,27 +241,172 @@
 <div id="fallback"></div>
 
 <script>
-  // EDIT BEFORE THE TALK — full content paste in S2-T1
+  // EDIT BEFORE THE TALK
   window.GAME = {
     title: {
-      chrome: '~/acme-exposure-hunt',
-      heading: 'ACME',
-      headingRest: 'Exposure Hunt',
-      sub: 'three passes · NMAP · Burp · Threat Modeling',
-      theme: 'what each lens sees — and what it misses',
-      meta: 'Lab 3 · solo demo · ~10 minutes · guided tour recommended for the talk'
+      chrome: '~/acme · exposure hunt',
+      heading: 'ACME Exposure Hunt',
+      sub: 'find what is exposed before someone else does',
+      theme: 'discovery first — NMAP, Burp Suite, threat modeling',
+      meta: [
+        'Lab 3 · Omer Abdullareem & Danishta Tatayah',
+        'solo demo · ~10 minutes',
+        'guided tour recommended for the talk'
+      ]
     },
+    stages: [
+      {
+        id: 'plaza',
+        eyebrow: 'the client',
+        title: 'ACME is changing shape',
+        lines: [
+          { who: 'scout', text: 'ACME sells oversized novelty items to a member base. It is not a bank, so security attention stayed light while the data stayed heavy — names, addresses, payment details.' },
+          { who: 'analyst', text: 'Storefront on AWS. Infrastructure moving to Azure. On-site datacenter and laptops still in the picture. Documentation may already be lying.' },
+          { who: 'scout', text: 'Attackers do not wait for the migration to finish.' },
+          { who: 'analyst', text: 'This talk is not about installing fixes. It is about finding what is actually there first.' }
+        ],
+        hand: 'three passes. each one sees what the last one missed.'
+      },
+      {
+        id: 'nmap',
+        eyebrow: 'pass one complete',
+        title: 'NMAP sees the doors',
+        lines: [
+          { who: 'analyst', text: 'We know what is reachable and what is speaking on the wire.' },
+          { who: 'scout', text: 'I still cannot tell you whether the member storefront lets me open someone else\'s order by editing a URL.' },
+          { who: 'analyst', text: 'That blindness is why we pick up Burp Suite next.' }
+        ],
+        blindSpot: 'NMAP cannot see insecure direct object reference, broken access control, or injection in application logic.',
+        hand: 'the web app is the next surface'
+      },
+      {
+        id: 'burp',
+        eyebrow: 'pass two complete',
+        title: 'Burp sees the application',
+        lines: [
+          { who: 'analyst', text: 'We can catch IDOR and logic bugs on the AWS storefront.' },
+          { who: 'scout', text: 'I still might hop from a weak link in one cloud into on-site systems — or into Azure — without a single dramatic CVE.' },
+          { who: 'analyst', text: 'Tools that stare at one host miss how trust moves between environments. That is threat modeling.' }
+        ],
+        blindSpot: 'Burp and NMAP look at individual systems; they do not map trust boundaries between on-site, AWS, and Azure.',
+        hand: 'zoom out before the migration hardens the wrong links'
+      },
+      {
+        id: 'threat',
+        eyebrow: 'pass three',
+        title: 'Threat modeling sees the seams',
+        lines: [
+          { who: 'analyst', text: 'On-site, AWS, and Azure did not always talk. Every new connection is a new trust boundary.' },
+          { who: 'scout', text: 'That is where I stop needing a single magic vulnerability.' },
+          { who: 'analyst', text: 'NMAP found doors. Burp found logic gaps. Threat modeling finds the paths between them.' }
+        ],
+        hand: 'three lenses, one argument'
+      },
+      {
+        id: 'closing',
+        eyebrow: 'debrief',
+        title: 'Know it exists first',
+        lines: [
+          { who: 'analyst', text: 'ACME collects sensitive member data while its shape is changing. Discovery is the stage they are in now.' },
+          { who: 'scout', text: 'Scan the network. Interrogate the app. Model the trust. Then decide what to fix.' },
+          { who: 'analyst', text: 'That is the Lab 3 recommendation — in the order the risks escalate.' }
+        ],
+        hand: 'questions?'
+      }
+    ],
     findings: [
-      { id: 'stub-nmap-1', stage: 'nmap', t: 'NMAP finding (placeholder)', explanation: 'Full drafted copy arrives in S2-T1.' },
-      { id: 'stub-nmap-2', stage: 'nmap', t: 'Forgotten exposure (placeholder)', explanation: 'Stub row for static fallback layout.' },
-      { id: 'stub-nmap-3', stage: 'nmap', t: 'NMAP impact (placeholder)', explanation: 'Stub row for static fallback layout.' },
-      { id: 'stub-burp-1', stage: 'burp', t: 'Burp intercept (placeholder)', explanation: 'Stub row for static fallback layout.' },
-      { id: 'stub-burp-2', stage: 'burp', t: 'IDOR (placeholder)', explanation: 'Stub row for static fallback layout.' },
-      { id: 'stub-burp-3', stage: 'burp', t: 'Burp impact (placeholder)', explanation: 'Stub row for static fallback layout.' },
-      { id: 'stub-threat-1', stage: 'threat', t: 'Threat modeling (placeholder)', explanation: 'Stub row for static fallback layout.' },
-      { id: 'stub-threat-2', stage: 'threat', t: 'Cross-environment breach (placeholder)', explanation: 'Stub row for static fallback layout.' }
+      {
+        id: 'nmap-what-it-does',
+        stage: 'nmap',
+        t: 'NMAP draws the real map',
+        m: 'From outside, I do not need your diagrams. I scan for live hosts, open ports, and the services behind them.',
+        c: 'For ACME mid-migration, that picture matters more than the outdated inventory. Run internal scans regularly, and authorized scans of public-facing assets, then diff against what should be running.',
+        so: 'Treat NMAP as the ground truth check whenever Azure or AWS footprints change.',
+        explanation: 'NMAP enumerates devices, open ports, and services so consultants see ACME\'s real environment — especially useful when migration docs lag reality.'
+      },
+      {
+        id: 'nmap-forgotten-exposure',
+        stage: 'nmap',
+        t: 'Something is listening that nobody booked',
+        m: 'Laptops, an on-site datacenter, an AWS storefront, a growing Azure footprint — one forgotten server or open port is enough for a first foothold.',
+        c: 'Attackers run this same scan as their first move. ACME should find unknown exposure before an outside party does.',
+        so: 'Flag anything unexpected against the intended inventory, then repeat during the Azure migration as new gaps appear.',
+        explanation: 'Threat = unknown exposure. An open port or forgotten host can become initial access toward systems holding customer data.'
+      },
+      {
+        id: 'nmap-impact',
+        stage: 'nmap',
+        t: 'If they find it first',
+        m: 'Unauthorized access. Customer PII on the table. A foothold for a larger attack.',
+        c: 'Legal, financial, and reputational cost — all from a gap ACME did not know existed.',
+        so: 'Finish the NMAP pass before debating tools and tickets.',
+        explanation: 'Impact of unknown exposure discovered by an attacker instead of ACME: access, PII exposure, broader compromise.',
+        final: true
+      },
+      {
+        id: 'burp-what-it-does',
+        stage: 'burp',
+        t: 'Burp sits in the middle',
+        m: 'Toggle the proxy on and the browser\'s requests stop at a staging layer. I can read them, edit them, replay them, and amplify them — no special exploit syntax required to start.',
+        c: 'It holds a history of what went through. That is how you test ACME\'s member storefront the way a curious (or hostile) user would.',
+        so: 'Use Burp when the question is not "is the port open?" but "what does the application allow?"',
+        explanation: 'Burp Suite is an intercepting proxy between browser and app: inspect, modify, repeat, and catalog HTTP traffic for web application testing.'
+      },
+      {
+        id: 'burp-idor',
+        stage: 'burp',
+        t: 'Same URL shape, wrong member\'s order',
+        m: 'NMAP already told us the web server is up. I change one argument in the request and suddenly I am reading another member\'s order details.',
+        c: 'That is insecure direct object reference. ACME\'s member model means constant authentication, session handling, and data separation — and one miss becomes a breach.',
+        so: 'Prioritize access-control tests on member-scoped objects (orders, profiles, payment records).',
+        explanation: 'IDOR / broken access control lets a user reach another member\'s data by manipulating request parameters while using the app "as intended."'
+      },
+      {
+        id: 'burp-impact',
+        stage: 'burp',
+        t: 'PII without entering the datacenter',
+        m: 'Names, addresses, payment details — out through the storefront.',
+        c: 'Notification duties, PCI DSS consequences, reputational and regulatory damage. No need to breach ACME\'s internal network first.',
+        so: 'Treat application logic flaws as a direct path to a PII incident.',
+        explanation: 'Impact = PII/payment disclosure from web flaws (injection, broken access control), with regulatory and brand damage even without internal network access.',
+        final: true
+      },
+      {
+        id: 'threat-what-it-does',
+        stage: 'threat',
+        t: 'Ask what goes wrong before it does',
+        m: 'Map how the system works, where data moves, and where it crosses environments. Then ask, per hop, what a realistic attacker would try.',
+        c: 'STRIDE is a useful prompt set — spoofing, tampering, information disclosure, and the rest — so ACME walks customer data from the public AWS storefront into internal systems and into Azure on purpose, not by accident.',
+        so: 'Schedule a threat-model pass on every new cross-environment connection in the Azure migration.',
+        explanation: 'Threat modeling structures pre-breach analysis of data flows and trust boundaries (e.g. STRIDE), focused on ACME\'s AWS ↔ internal ↔ Azure handoffs.'
+      },
+      {
+        id: 'threat-impact',
+        stage: 'threat',
+        t: 'The breach that does not stay put',
+        m: 'Compromise one environment, step into another. Or abuse a rushed migration link nobody threat-modeled.',
+        c: 'More customer data exposed, longer investigation, costlier recovery than an isolated incident — because the failure crossed trust boundaries.',
+        so: 'Close with the report\'s point: find the exposure paths before choosing fixes.',
+        explanation: 'Threat = exploiting trust between environments (lateral movement, rushed connections). Impact = multi-environment breach, larger PII blast radius, harder recovery.',
+        final: true
+      }
     ]
   };
+
+  (function wireTitleFromGame(){
+    var ti = window.GAME.title || {};
+    var parts = (ti.heading || 'ACME Exposure Hunt').split(' ');
+    var headFirst = parts.shift() || 'ACME';
+    var headRest = parts.join(' ') || 'Exposure Hunt';
+    var chromeEl = document.querySelector('#title .tchrome');
+    if(chromeEl) chromeEl.innerHTML = (ti.chrome || '~/acme · exposure hunt') + ' $ ./boot <span class="caret" style="width:8px;height:14px"></span>';
+    var h1 = document.querySelector('#title h1');
+    if(h1) h1.innerHTML = '<span class="cc">' + headFirst + '</span>' + (headRest ? ' ' + headRest : '');
+    var subEl = document.querySelector('#title .sub');
+    if(subEl && ti.sub) subEl.textContent = ti.sub;
+    var themeEl = document.querySelector('#title .theme');
+    if(themeEl && ti.theme) themeEl.textContent = ti.theme;
+  })();
 
   window.__worldBooted = false;
   window.showFallback = function(reason){
@@ -269,17 +414,21 @@
     if(!f || f.classList.contains('on')) return;
     var g = window.GAME || {};
     var ti = g.title || {};
+    var headParts = (ti.heading || 'ACME Exposure Hunt').split(' ');
+    var headFirst = headParts.shift() || 'ACME';
+    var headRest = headParts.join(' ') || 'Exposure Hunt';
+    var metaHtml = Array.isArray(ti.meta) ? ti.meta.join('<br>') : (ti.meta || '');
     var rows = (g.findings || []).map(function(fd, i){
       var num = (i + 1 < 10 ? '0' : '') + (i + 1);
       return '<div class="frow"><span class="t">' + num + '</span><span class="n">' + fd.t + '</span><span class="w">' + fd.explanation + '</span></div>';
     }).join('');
     f.innerHTML =
       '<div class="wrap">' +
-      '<div class="tchrome">' + (ti.chrome || '~/acme-exposure-hunt') + ' · static mode</div>' +
-      '<h1><span class="cc">' + (ti.heading || 'ACME') + '</span> ' + (ti.headingRest || 'Exposure Hunt') + '</h1>' +
+      '<div class="tchrome">' + (ti.chrome || '~/acme · exposure hunt') + ' · static mode</div>' +
+      '<h1><span class="cc">' + headFirst + '</span>' + (headRest ? ' ' + headRest : '') + '</h1>' +
       '<div class="sub">' + (ti.sub || '') + '</div>' +
       '<div class="theme">' + (ti.theme || '') + '</div>' +
-      '<div class="meta">' + (ti.meta || '') + '</div>' +
+      '<div class="meta">' + metaHtml + '</div>' +
       '<h3>findings</h3>' +
       '<div id="fallback-findings">' + rows + '</div>' +
       '<div class="why">static mode (' + reason + '). the playable world needs WebGL and local Three.js.</div>' +
@@ -445,15 +594,7 @@ scene.add(scout);
 const scoutShadow = blobShadow(0.95);
 scene.add(scoutShadow);
 
-const FINDINGS = [{
-  id: 'nmap-what-it-does',
-  stage: 'nmap',
-  t: 'NMAP draws the real map',
-  m: 'From outside, I do not need your diagrams. I scan for live hosts, open ports, and the services behind them.',
-  c: 'For ACME mid-migration, that picture matters more than the outdated inventory. Run internal scans regularly, and authorized scans of public-facing assets, then diff against what should be running.',
-  so: 'Treat NMAP as the ground truth check whenever Azure or AWS footprints change.',
-  final: false
-}];
+const FINDINGS = window.GAME.findings;
 
 const collectibles = [];
 {
