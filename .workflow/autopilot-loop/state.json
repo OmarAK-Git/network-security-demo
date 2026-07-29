@@ -1,0 +1,16 @@
+{
+  "goal": "Bounded GSD autopilot loop for ACME Exposure Hunt.",
+  "queue_path": ".workflow/autopilot-queue.json",
+  "active_run": {
+    "item_id": null,
+    "status": "idle",
+    "flags": ["initialized"],
+    "next_runnable": "S0-T1",
+    "completed_this_run": [],
+    "blocked": [],
+    "human_needed": [],
+    "stop_reason": "Repository initialized; game implementation has not started.",
+    "evidence": [],
+    "updated_at": "2026-07-29T12:42:00-04:00"
+  }
+}
