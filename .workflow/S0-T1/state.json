@@ -1,0 +1,70 @@
+{
+  "goal": "Create the offline-first static shell with a local Three.js r160 module.",
+  "success_criteria": [
+    "vendor/three.module.js exists and is non-trivial size.",
+    "index.html import map has no unpkg.com, jsdelivr, or Google Fonts URLs.",
+    "Opening the file or local serve shows title chrome without a console 404 on Three."
+  ],
+  "constraints": [
+    "Stay within task scope",
+    "files_allowed: index.html, vendor/",
+    "Task-scoped verification",
+    "Pre-approved Three.js download only"
+  ],
+  "risks": [
+    {
+      "risk": "Three.js download or CDN leakage",
+      "approval_required": false,
+      "mitigation": "Pre-approved fetch; grep for CDN refs"
+    }
+  ],
+  "max_concurrent_agents": 2,
+  "max_total_agents": 6,
+  "packets": [
+    {
+      "id": "01-research",
+      "objective": "Resolve multi-path opportunity cost when triggered",
+      "ownership": "researcher",
+      "status": "skipped",
+      "skip_reason": "Single approved path; no multi-path opportunity cost"
+    },
+    {
+      "id": "02-implementation",
+      "objective": "Vendor Three + stub index.html",
+      "ownership": "implementer",
+      "status": "pending"
+    },
+    {
+      "id": "03-review",
+      "objective": "Review code-changing implementation",
+      "ownership": "code-reviewer",
+      "status": "pending"
+    },
+    {
+      "id": "04-verify",
+      "objective": "Run task-scoped verification",
+      "ownership": "skeptic-verifier",
+      "status": "pending"
+    }
+  ],
+  "verification": [
+    {
+      "check": "vendor exists",
+      "command": "Test-Path .\\vendor\\three.module.js",
+      "required": true,
+      "status": "pending"
+    },
+    {
+      "check": "vendor size",
+      "command": "(Get-Item .\\vendor\\three.module.js).Length -gt 100000",
+      "required": true,
+      "status": "pending"
+    },
+    {
+      "check": "no CDN",
+      "command": "Select-String CDN patterns must be empty",
+      "required": true,
+      "status": "pending"
+    }
+  ]
+}

@@ -1,596 +1,811 @@
-{
-  "schema_version": 1,
-  "controller": ".cursor/commands/gsd-autopilot-loop.md",
-  "loop_state": ".workflow/autopilot-loop/state.json",
-  "defaults": {
-    "max_tasks_per_run": "until_queue_empty",
-    "max_retries_per_task": 1,
-    "verification_scope": "task",
-    "phase_gate_verification": "explicit_queue_item_only",
-    "require_fresh_context_verifier": true,
-    "allow_parallel_implementation": false,
-    "implementation_model": "composer-2.5",
-    "verification_model": "cursor-grok-4.5-high",
-    "gate_model": "claude-opus-5-thinking-high",
-    "gate_run_mode": "in_session_opus",
-    "researcher_agent": "researcher",
-    "researcher_policy": "multi_path_opportunity_cost",
-    "implementation_agent": "implementer",
-    "code_review_agent": "code-reviewer",
-    "code_review_policy": "frequent_after_implement",
-    "verification_agent": "skeptic-verifier",
-    "test_runner_agent": "test-runner",
-    "test_runner_policy": "gates_and_major_sections",
-    "active_sprint": "sprint-0"
-  },
-  "status_values": [
-    "pending",
-    "in_progress",
-    "verifying",
-    "retry",
-    "done",
-    "blocked",
-    "human_needed"
-  ],
-  "notes": {
-    "project": "ACME Exposure Hunt",
-    "spec": "docs/game-spec.md",
-    "plan": "docs/game-plan.md",
-    "ship_target": "S2-GE",
-    "execution_order": "research? -> implement -> code-review? -> skeptic-verify"
-  },
-  "items": [
-    {
-      "id": "S0-T1",
-      "title": "Vendor Three.js and stub index.html",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": [],
-      "goal": "Create the offline-first static shell with a local Three.js r160 module.",
-      "scope": "Sprint 0 task 1 only: create index.html and vendor/ Three.js files; do not implement the game loop.",
-      "description": "Create index.html + vendor/three.module.js (Three r160, same major as reference). Import map points at ./vendor/three.module.js only (no unpkg). Stub #title, #app, #card, #term, #help, #fallback, #counter. Comment at top: offline checklist + presenter keys. Do not copy the entire reference file blindly; port structure intentionally.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html", "vendor/"],
-      "acceptance_criteria": [
-        "vendor/three.module.js exists and is non-trivial size.",
-        "index.html import map has no unpkg.com, jsdelivr, or Google Fonts URLs.",
-        "Opening the file or local serve shows title chrome without a console 404 on Three."
-      ],
-      "verification": {
-        "scope": "task",
-        "commands": [
-          "Test-Path .\\vendor\\three.module.js",
-          "(Get-Item .\\vendor\\three.module.js).Length -gt 100000",
-          "Select-String -Path .\\index.html -Pattern \"unpkg\\.com|jsdelivr|fonts\\.googleapis\" -Quiet; if ($?) { if ((Select-String -Path .\\index.html -Pattern \"unpkg\\.com|jsdelivr|fonts\\.googleapis\")) { exit 1 } }"
-        ],
-        "manual_checks": [
-          "Open the file or local serve and confirm title chrome appears without a Three.js 404."
-        ]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S0-T1",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S0-T2",
-      "title": "WebGL detect + static fallback skeleton",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S0-T1"],
-      "goal": "Provide a readable static fallback when WebGL or module startup fails.",
-      "scope": "Sprint 0 task 2 only: WebGL detection and fallback skeleton using the GAME stub.",
-      "description": "Mirror reference webglOK / showFallback. Fallback must render even if module throws. Populate fallback from window.GAME stub (title + placeholder findings list).",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": [
-        "Forcing fallback with showFallback('test') or a failed WebGL check shows a readable ACME title and findings list container."
-      ],
-      "verification": {
-        "scope": "task",
-        "commands": [
-          "Select-String -Path .\\index.html -Pattern \"showFallback|webglOK|#fallback\" | Measure-Object | Select-Object -ExpandProperty Count"
-        ],
-        "manual_checks": ["Expect the marker count to be at least 3 and force fallback once."]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S0-T2",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S0-GE",
-      "title": "Gate: offline shell",
-      "status": "pending",
-      "tier": "T3",
-      "type": "phase_exit",
-      "priority": "must",
-      "depends_on": ["S0-T1", "S0-T2"],
-      "goal": "Confirm the deliverable shell opens without CDN dependencies.",
-      "scope": "Verify-only Sprint 0 phase exit; do not implement features.",
-      "description": "Confirm deliverable opens without CDN. Manual: start .\\index.html OR npx --yes serve -l 5173 . and load title screen.",
-      "code_changing": false,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": [".workflow/S0-GE/", "memory-bank/"],
-      "acceptance_criteria": ["The title screen loads from local files with local Three.js and no CDN dependency."],
-      "verification": {
-        "scope": "phase_exit",
-        "commands": [
-          "Test-Path .\\index.html",
-          "Test-Path .\\vendor\\three.module.js",
-          "Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\" ; if ($LASTEXITCODE -eq 0 -and (Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\")) { throw \"CDN references remain\" }"
-        ],
-        "manual_checks": ["Run start .\\index.html or the documented local-server fallback and load the title screen."]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_mode": "in_session_opus",
-      "run_dir": ".workflow/S0-GE",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S1-T1",
-      "title": "Research: port strategy vs rewrite",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S0-GE"],
-      "goal": "Choose the safest engine implementation strategy for the next-day deadline.",
-      "scope": "Compare a surgical reference fork against a minimal Three.js rewrite and record one choice; do not build the full loop.",
-      "description": "Researcher compares (A) surgically fork reference HTML and strip meetup bits versus (B) rewrite a minimal Three scene reusing only patterns/schema. Record the decision in the index.html header comment or docs only if needed. Bias toward A if faster to a stable guided rail; choose B if reference coupling fights offline/solo cuts.",
-      "code_changing": false,
-      "needs_research": true,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html", "docs/"],
-      "acceptance_criteria": ["The HTML header comment contains a written Path A or Path B choice with one paragraph of rationale."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"PORT STRATEGY|port strategy|Path A|Path B\" -Quiet"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S1-T1",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S1-T2",
-      "title": "Core loop: player, camera, guided rail stub",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S1-T1"],
-      "goal": "Create the early playable movement slice with guided and free-roam modes.",
-      "scope": "Sprint 1 task 2 only: player, camera, movement modes, short rail, and title start.",
-      "description": "Implement Clawd-equivalent player (simple low-poly mascot OK), WASD/arrows, guided mode hold-to-travel along a short CatmullRom rail, free roam + G, collision basics optional-lite. Title start via Space/Enter.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["From title, enter the world; holding Up moves along the rail; G toggles mode; no hard freeze."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"setMode|guided|free roam|CatmullRom|keydown\" | Measure-Object | Select-Object -ExpandProperty Count"],
-        "manual_checks": ["Implementer records a 60-second playtest PASS."]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S1-T2",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S1-T3",
-      "title": "Stations ST/ORDER + warp keys + help",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S1-T2"],
-      "goal": "Add all section stations and reliable presenter recovery controls.",
-      "scope": "Sprint 1 task 3 only: ST/ORDER, warp keys 1-6, Escape, and help.",
-      "description": "Add ST with plaza|nmap|burp|threat|closing, ORDER, number keys 1-6, Esc, H help panel mirroring the reference control table and updated for ACME.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["Keys 2-6 relocate player/camera to section starts; H toggles help; Esc closes card/help."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"const ST|ORDER|case '1'|warpTo|helpEl\" | Measure-Object | Select-Object -ExpandProperty Count"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S1-T3",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S1-T4",
-      "title": "Card system + one gem collectible",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S1-T3"],
-      "goal": "Prove the teaching interaction with one collectible finding and dialogue card.",
-      "scope": "Sprint 1 task 4 only: card helpers, proximity opening, one finding gem, counter, and terminal line.",
-      "description": "Port the #card overlay pattern: B(who,text), SO(text), showCard / hideCard, proximity open. One finding gem using schema {t,m,c,so}. Counter findings 0/8 UI (may show 0/1 until full content). Terminal say() line on collect.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["Walking into the gem opens Scout/Analyst dialogue, increments the counter, and Esc closes the card."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"showCard|collectGem|findings|function B\\(|SO\\(\" | Measure-Object | Select-Object -ExpandProperty Count"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S1-T4",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S1-T5",
-      "title": "Reset key R",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S1-T4"],
-      "goal": "Allow repeatable presentation practice without reloading.",
-      "scope": "Sprint 1 task 5 only: cold reset state and R key.",
-      "description": "Cold reset: gems restored, counter 0, cards hidden, warp hub, clear visited.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["After collecting, R returns to a fresh demo state without reload; reload remains only a backup."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"key === 'r'|KeyR|cold reset|resetGame\" -Quiet"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S1-T5",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S1-GE",
-      "title": "Gate: vertical slice",
-      "status": "pending",
-      "tier": "T3",
-      "type": "phase_exit",
-      "priority": "must",
-      "depends_on": ["S1-T2", "S1-T3", "S1-T4", "S1-T5"],
-      "goal": "Prove the complete early playable slice and presenter controls.",
-      "scope": "Verify-only Sprint 1 phase exit; do not implement features.",
-      "description": "Manual five-minute playtest: title -> guided move -> collect one gem -> warp 3 -> R -> H. No CDN requests in DevTools Network (only file:// or localhost).",
-      "code_changing": false,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": [".workflow/S1-GE/", "memory-bank/"],
-      "acceptance_criteria": ["The five-minute vertical-slice checklist passes with no CDN requests."],
-      "verification": {
-        "scope": "phase_exit",
-        "commands": [
-          "Test-Path .\\index.html",
-          "Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\" ; if (Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\") { throw \"CDN refs\" }",
-          "Select-String -Path .\\index.html -Pattern \"collectGem|resetGame|const ST\" | Measure-Object | Select-Object -ExpandProperty Count"
-        ],
-        "manual_checks": ["VERTICAL_SLICE_PLAYTEST=PASS"]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_mode": "in_session_opus",
-      "run_dir": ".workflow/S1-GE",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S2-T1",
-      "title": "Author window.GAME content object",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S1-GE"],
-      "goal": "Load every drafted ACME stage and finding into one editable content object.",
-      "scope": "Sprint 2 task 1 only: window.GAME content and shared fallback source.",
-      "description": "Paste all drafted content from docs/game-spec.md section 6 into window.GAME (title, stages, findings length 8). Mark // EDIT BEFORE THE TALK. Fallback page reads the same object.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": [
-        "Three NMAP, three Burp, and two Threat findings are present.",
-        "Plaza, NMAP, Burp, Threat, and closing cards are present.",
-        "NMAP and Burp stage cards contain blindSpot strings."
-      ],
-      "verification": {
-        "scope": "task",
-        "commands": ["node -e \"const fs=require('fs');const h=fs.readFileSync('index.html','utf8'); if(!h.includes('nmap-what-it-does')) process.exit(1); if(!h.includes('burp-idor')) process.exit(1); if(!h.includes('threat-impact')) process.exit(1); if(!h.includes('blindSpot') && !h.includes('blindSpot')) process.exit(1); console.log('content markers ok')\""],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S2-T1",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S2-T2",
-      "title": "Place all gems + stage stops on rail",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S2-T1"],
-      "goal": "Complete the guided rail through all eight findings and stage cards.",
-      "scope": "Sprint 2 task 2 only: full STOP_KEYS rail, gem/station placement, and light zone dressing.",
-      "description": "Build full guided STOP_KEYS for the approximately 10-minute rail per spec section 4. Use light color/prop dressing to distinguish NMAP, Burp, and Threat. Stage cards trigger after gems or on station pads.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["The guided tour reaches all eight gems plus plaza and closing without flying into void, and the counter reaches 8/8."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"STOP_KEYS|gem:nmap|gem:burp|gem:threat|collectedCount\" | Measure-Object | Select-Object -ExpandProperty Count"],
-        "manual_checks": ["Full guided narration run targets 12 minutes or less."]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S2-T2",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S2-T3",
-      "title": "Fallback page filled from GAME",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "must",
-      "depends_on": ["S2-T1"],
-      "goal": "Make GPU failure a complete static presentation path.",
-      "scope": "Sprint 2 task 3 only: render all findings and the closing argument from GAME in fallback.",
-      "description": "Static fallback lists each finding t + explanation and the closing argument so GPU failure still supports the talk.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["showFallback('manual') shows all eight titles and explanations at readable projector distance."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"showFallback|explanation|findings\\.map|GAME\\.findings\" | Measure-Object | Select-Object -ExpandProperty Count"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S2-T3",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S2-GE",
-      "title": "Gate: content-complete demo",
-      "status": "pending",
-      "tier": "T3",
-      "type": "phase_exit",
-      "priority": "must",
-      "depends_on": ["S2-T2", "S2-T3"],
-      "goal": "Prove the full offline, content-complete ten-minute presentation demo.",
-      "scope": "Verify-only Sprint 2 ship gate; do not implement features.",
-      "description": "Full dry-run with narration around 10 minutes. Confirm NMAP blind spot hands off to Burp, Burp blind spot hands off to Threat Modeling, R works between runs, and runtime is offline.",
-      "code_changing": false,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": [".workflow/S2-GE/", "memory-bank/"],
-      "acceptance_criteria": ["The full dry run, escalation handoffs, reset, and offline checks pass."],
-      "verification": {
-        "scope": "phase_exit",
-        "commands": ["node -e \"const fs=require('fs');const h=fs.readFileSync('index.html','utf8'); const n=(h.match(/stage:\\s*'nmap'/g)||[]).length; const b=(h.match(/stage:\\s*'burp'/g)||[]).length; const t=(h.match(/stage:\\s*'threat'/g)||[]).length; if(n<3||b<3||t<2){console.error({n,b,t}); process.exit(1)} console.log('stages',{n,b,t})\""],
-        "manual_checks": ["DRY_RUN_10MIN=PASS"]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_mode": "in_session_opus",
-      "run_dir": ".workflow/S2-GE",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S3-T1",
-      "title": "Terminal dock + progress sky tint",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "nice",
-      "depends_on": ["S2-GE"],
-      "goal": "Add lightweight narration and visual progression polish.",
-      "scope": "Sprint 3 task 1 only: collapsible terminal, progress tint, and reduced-motion handling.",
-      "description": "Add collapsible #term narration and shift sky/fog warmer as stages complete, lightly mirroring day to sunset.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["Terminal shows collect lines and motion respects prefers-reduced-motion."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"prefers-reduced-motion|#term|progressTarget\" -Quiet"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S3-T1",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S3-T2",
-      "title": "Zone props + talkers cast",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "nice",
-      "depends_on": ["S2-GE"],
-      "goal": "Make the three teaching zones visually distinct.",
-      "scope": "Sprint 3 task 2 only: lightweight props, labels, and station talkers.",
-      "description": "Add simple port spikes for NMAP, glass portal rings for Burp, labeled on-site/AWS/Azure pads for Threat, and sage/sunset talkers at stations.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["Each zone is visually distinct in a screenshot test."],
-      "verification": {
-        "scope": "task",
-        "commands": [],
-        "manual_checks": ["Manual screenshot PASS on NMAP, Burp, and Threat zones."]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S3-T2",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S3-T3",
-      "title": "Finale confetti + audio-free juice",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "nice",
-      "depends_on": ["S3-T1"],
-      "goal": "Add a restrained, venue-safe completion effect.",
-      "scope": "Sprint 3 task 3 only: one-shot audio-free finale and reduced-motion behavior.",
-      "description": "Add subtle confetti on the final threat gem or closing. Use no sound, and disable or damp the effect under reduced motion.",
-      "code_changing": true,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["index.html"],
-      "acceptance_criteria": ["The finale fires once and is disabled or damped under reduced motion."],
-      "verification": {
-        "scope": "task",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"fireConfetti|confetti\" -Quiet"],
-        "manual_checks": []
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S3-T3",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S3-T4",
-      "title": "Research: file:// vs local serve on presentation laptop",
-      "status": "pending",
-      "tier": "T2",
-      "type": "task",
-      "priority": "nice",
-      "depends_on": ["S2-GE"],
-      "goal": "Confirm the presentation laptop's reliable launch path.",
-      "scope": "Sprint 3 task 4 only: test file launch on the actual laptop and document the confirmed command.",
-      "description": "Verify whether start .\\index.html works with ES modules on the actual presentation laptop. If not, document npx serve as primary in OPS and pre-cache serve.",
-      "code_changing": false,
-      "needs_research": true,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": ["OPS.md", "index.html"],
-      "acceptance_criteria": ["A written launch line is confirmed on the target machine."],
-      "verification": {
-        "scope": "task",
-        "commands": [],
-        "manual_checks": ["LAPTOP_LAUNCH_CONFIRMED=PASS"]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_dir": ".workflow/S3-T4",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    },
-    {
-      "id": "S3-GE",
-      "title": "Gate: polish optional",
-      "status": "pending",
-      "tier": "T3",
-      "type": "phase_exit",
-      "priority": "nice",
-      "depends_on": ["S3-T1", "S3-T2"],
-      "goal": "Confirm optional polish did not break the shippable demo.",
-      "scope": "Verify-only optional Sprint 3 gate; run only if polish was attempted.",
-      "description": "Re-run the ten-minute dry run and ensure polish did not break reset or warps.",
-      "code_changing": false,
-      "needs_research": false,
-      "researcher_policy": "multi_path_opportunity_cost",
-      "code_review_policy": "frequent_after_implement",
-      "files_allowed": [".workflow/S3-GE/", "memory-bank/"],
-      "acceptance_criteria": ["The polished demo retains working reset, warps, fallback, and narrated timing."],
-      "verification": {
-        "scope": "phase_exit",
-        "commands": ["Select-String -Path .\\index.html -Pattern \"resetGame|collectGem|showFallback\" | Measure-Object | Select-Object -ExpandProperty Count"],
-        "manual_checks": ["POLISH_DRY_RUN=PASS"]
-      },
-      "implementation_agent": "implementer",
-      "verification_agent": "skeptic-verifier",
-      "run_mode": "in_session_opus",
-      "run_dir": ".workflow/S3-GE",
-      "attempts": 0,
-      "max_retries": 1,
-      "evidence": []
-    }
-  ]
+﻿{
+    "schema_version":  1,
+    "controller":  ".cursor/commands/gsd-autopilot-loop.md",
+    "loop_state":  ".workflow/autopilot-loop/state.json",
+    "defaults":  {
+                     "max_tasks_per_run":  "until_queue_empty",
+                     "max_retries_per_task":  1,
+                     "verification_scope":  "task",
+                     "phase_gate_verification":  "explicit_queue_item_only",
+                     "require_fresh_context_verifier":  true,
+                     "allow_parallel_implementation":  false,
+                     "implementation_model":  "composer-2.5",
+                     "verification_model":  "cursor-grok-4.5-high",
+                     "gate_model":  "claude-opus-5-thinking-high",
+                     "gate_run_mode":  "in_session_opus",
+                     "researcher_agent":  "researcher",
+                     "researcher_policy":  "multi_path_opportunity_cost",
+                     "implementation_agent":  "implementer",
+                     "code_review_agent":  "code-reviewer",
+                     "code_review_policy":  "frequent_after_implement",
+                     "verification_agent":  "skeptic-verifier",
+                     "test_runner_agent":  "test-runner",
+                     "test_runner_policy":  "gates_and_major_sections",
+                     "active_sprint":  "sprint-0"
+                 },
+    "status_values":  [
+                          "pending",
+                          "in_progress",
+                          "verifying",
+                          "retry",
+                          "done",
+                          "blocked",
+                          "human_needed"
+                      ],
+    "notes":  {
+                  "project":  "ACME Exposure Hunt",
+                  "spec":  "docs/game-spec.md",
+                  "plan":  "docs/game-plan.md",
+                  "ship_target":  "S2-GE",
+                  "execution_order":  "research? -\u003e implement -\u003e code-review? -\u003e skeptic-verify"
+              },
+    "items":  [
+                  {
+                      "id":  "S0-T1",
+                      "title":  "Vendor Three.js and stub index.html",
+                      "status":  "done",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+
+                                     ],
+                      "goal":  "Create the offline-first static shell with a local Three.js r160 module.",
+                      "scope":  "Sprint 0 task 1 only: create index.html and vendor/ Three.js files; do not implement the game loop.",
+                      "description":  "Create index.html + vendor/three.module.js (Three r160, same major as reference). Import map points at ./vendor/three.module.js only (no unpkg). Stub #title, #app, #card, #term, #help, #fallback, #counter. Comment at top: offline checklist + presenter keys. Do not copy the entire reference file blindly; port structure intentionally.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html",
+                                            "vendor/"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "vendor/three.module.js exists and is non-trivial size.",
+                                                  "index.html import map has no unpkg.com, jsdelivr, or Google Fonts URLs.",
+                                                  "Opening the file or local serve shows title chrome without a console 404 on Three."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Test-Path .\\vendor\\three.module.js",
+                                                            "(Get-Item .\\vendor\\three.module.js).Length -gt 100000",
+                                                            "Select-String -Path .\\index.html -Pattern \"unpkg\\.com|jsdelivr|fonts\\.googleapis\" -Quiet; if ($?) { if ((Select-String -Path .\\index.html -Pattern \"unpkg\\.com|jsdelivr|fonts\\.googleapis\")) { exit 1 } }"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "Open the file or local serve and confirm title chrome appears without a Three.js 404."
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S0-T1",
+                      "attempts":  1,
+                      "max_retries":  1,
+                      "evidence":  [
+                                       ".workflow/S0-T1/results/verifier-result.md",
+                                       ".workflow/S0-T1/results/code-review-result.md",
+                                       ".workflow/S0-T1/results/implementer-result.md"
+                                   ]
+                  },
+                  {
+                      "id":  "S0-T2",
+                      "title":  "WebGL detect + static fallback skeleton",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S0-T1"
+                                     ],
+                      "goal":  "Provide a readable static fallback when WebGL or module startup fails.",
+                      "scope":  "Sprint 0 task 2 only: WebGL detection and fallback skeleton using the GAME stub.",
+                      "description":  "Mirror reference webglOK / showFallback. Fallback must render even if module throws. Populate fallback from window.GAME stub (title + placeholder findings list).",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "Forcing fallback with showFallback(\u0027test\u0027) or a failed WebGL check shows a readable ACME title and findings list container."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"showFallback|webglOK|#fallback\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "Expect the marker count to be at least 3 and force fallback once."
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S0-T2",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S0-GE",
+                      "title":  "Gate: offline shell",
+                      "status":  "pending",
+                      "tier":  "T3",
+                      "type":  "phase_exit",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S0-T1",
+                                         "S0-T2"
+                                     ],
+                      "goal":  "Confirm the deliverable shell opens without CDN dependencies.",
+                      "scope":  "Verify-only Sprint 0 phase exit; do not implement features.",
+                      "description":  "Confirm deliverable opens without CDN. Manual: start .\\index.html OR npx --yes serve -l 5173 . and load title screen.",
+                      "code_changing":  false,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            ".workflow/S0-GE/",
+                                            "memory-bank/"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The title screen loads from local files with local Three.js and no CDN dependency."
+                                              ],
+                      "verification":  {
+                                           "scope":  "phase_exit",
+                                           "commands":  [
+                                                            "Test-Path .\\index.html",
+                                                            "Test-Path .\\vendor\\three.module.js",
+                                                            "Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\" ; if ($LASTEXITCODE -eq 0 -and (Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\")) { throw \"CDN references remain\" }"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "Run start .\\index.html or the documented local-server fallback and load the title screen."
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_mode":  "in_session_opus",
+                      "run_dir":  ".workflow/S0-GE",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S1-T1",
+                      "title":  "Research: port strategy vs rewrite",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S0-GE"
+                                     ],
+                      "goal":  "Choose the safest engine implementation strategy for the next-day deadline.",
+                      "scope":  "Compare a surgical reference fork against a minimal Three.js rewrite and record one choice; do not build the full loop.",
+                      "description":  "Researcher compares (A) surgically fork reference HTML and strip meetup bits versus (B) rewrite a minimal Three scene reusing only patterns/schema. Record the decision in the index.html header comment or docs only if needed. Bias toward A if faster to a stable guided rail; choose B if reference coupling fights offline/solo cuts.",
+                      "code_changing":  false,
+                      "needs_research":  true,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html",
+                                            "docs/"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The HTML header comment contains a written Path A or Path B choice with one paragraph of rationale."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"PORT STRATEGY|port strategy|Path A|Path B\" -Quiet"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S1-T1",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S1-T2",
+                      "title":  "Core loop: player, camera, guided rail stub",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S1-T1"
+                                     ],
+                      "goal":  "Create the early playable movement slice with guided and free-roam modes.",
+                      "scope":  "Sprint 1 task 2 only: player, camera, movement modes, short rail, and title start.",
+                      "description":  "Implement Clawd-equivalent player (simple low-poly mascot OK), WASD/arrows, guided mode hold-to-travel along a short CatmullRom rail, free roam + G, collision basics optional-lite. Title start via Space/Enter.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "From title, enter the world; holding Up moves along the rail; G toggles mode; no hard freeze."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"setMode|guided|free roam|CatmullRom|keydown\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "Implementer records a 60-second playtest PASS."
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S1-T2",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S1-T3",
+                      "title":  "Stations ST/ORDER + warp keys + help",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S1-T2"
+                                     ],
+                      "goal":  "Add all section stations and reliable presenter recovery controls.",
+                      "scope":  "Sprint 1 task 3 only: ST/ORDER, warp keys 1-6, Escape, and help.",
+                      "description":  "Add ST with plaza|nmap|burp|threat|closing, ORDER, number keys 1-6, Esc, H help panel mirroring the reference control table and updated for ACME.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "Keys 2-6 relocate player/camera to section starts; H toggles help; Esc closes card/help."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"const ST|ORDER|case \u00271\u0027|warpTo|helpEl\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S1-T3",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S1-T4",
+                      "title":  "Card system + one gem collectible",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S1-T3"
+                                     ],
+                      "goal":  "Prove the teaching interaction with one collectible finding and dialogue card.",
+                      "scope":  "Sprint 1 task 4 only: card helpers, proximity opening, one finding gem, counter, and terminal line.",
+                      "description":  "Port the #card overlay pattern: B(who,text), SO(text), showCard / hideCard, proximity open. One finding gem using schema {t,m,c,so}. Counter findings 0/8 UI (may show 0/1 until full content). Terminal say() line on collect.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "Walking into the gem opens Scout/Analyst dialogue, increments the counter, and Esc closes the card."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"showCard|collectGem|findings|function B\\(|SO\\(\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S1-T4",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S1-T5",
+                      "title":  "Reset key R",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S1-T4"
+                                     ],
+                      "goal":  "Allow repeatable presentation practice without reloading.",
+                      "scope":  "Sprint 1 task 5 only: cold reset state and R key.",
+                      "description":  "Cold reset: gems restored, counter 0, cards hidden, warp hub, clear visited.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "After collecting, R returns to a fresh demo state without reload; reload remains only a backup."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"key === \u0027r\u0027|KeyR|cold reset|resetGame\" -Quiet"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S1-T5",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S1-GE",
+                      "title":  "Gate: vertical slice",
+                      "status":  "pending",
+                      "tier":  "T3",
+                      "type":  "phase_exit",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S1-T2",
+                                         "S1-T3",
+                                         "S1-T4",
+                                         "S1-T5"
+                                     ],
+                      "goal":  "Prove the complete early playable slice and presenter controls.",
+                      "scope":  "Verify-only Sprint 1 phase exit; do not implement features.",
+                      "description":  "Manual five-minute playtest: title -\u003e guided move -\u003e collect one gem -\u003e warp 3 -\u003e R -\u003e H. No CDN requests in DevTools Network (only file:// or localhost).",
+                      "code_changing":  false,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            ".workflow/S1-GE/",
+                                            "memory-bank/"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The five-minute vertical-slice checklist passes with no CDN requests."
+                                              ],
+                      "verification":  {
+                                           "scope":  "phase_exit",
+                                           "commands":  [
+                                                            "Test-Path .\\index.html",
+                                                            "Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\" ; if (Select-String -Path .\\index.html -Pattern \"unpkg\\.com|fonts\\.googleapis\") { throw \"CDN refs\" }",
+                                                            "Select-String -Path .\\index.html -Pattern \"collectGem|resetGame|const ST\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "VERTICAL_SLICE_PLAYTEST=PASS"
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_mode":  "in_session_opus",
+                      "run_dir":  ".workflow/S1-GE",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S2-T1",
+                      "title":  "Author window.GAME content object",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S1-GE"
+                                     ],
+                      "goal":  "Load every drafted ACME stage and finding into one editable content object.",
+                      "scope":  "Sprint 2 task 1 only: window.GAME content and shared fallback source.",
+                      "description":  "Paste all drafted content from docs/game-spec.md section 6 into window.GAME (title, stages, findings length 8). Mark // EDIT BEFORE THE TALK. Fallback page reads the same object.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "Three NMAP, three Burp, and two Threat findings are present.",
+                                                  "Plaza, NMAP, Burp, Threat, and closing cards are present.",
+                                                  "NMAP and Burp stage cards contain blindSpot strings."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "node -e \"const fs=require(\u0027fs\u0027);const h=fs.readFileSync(\u0027index.html\u0027,\u0027utf8\u0027); if(!h.includes(\u0027nmap-what-it-does\u0027)) process.exit(1); if(!h.includes(\u0027burp-idor\u0027)) process.exit(1); if(!h.includes(\u0027threat-impact\u0027)) process.exit(1); if(!h.includes(\u0027blindSpot\u0027) \u0026\u0026 !h.includes(\u0027blindSpot\u0027)) process.exit(1); console.log(\u0027content markers ok\u0027)\""
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S2-T1",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S2-T2",
+                      "title":  "Place all gems + stage stops on rail",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S2-T1"
+                                     ],
+                      "goal":  "Complete the guided rail through all eight findings and stage cards.",
+                      "scope":  "Sprint 2 task 2 only: full STOP_KEYS rail, gem/station placement, and light zone dressing.",
+                      "description":  "Build full guided STOP_KEYS for the approximately 10-minute rail per spec section 4. Use light color/prop dressing to distinguish NMAP, Burp, and Threat. Stage cards trigger after gems or on station pads.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The guided tour reaches all eight gems plus plaza and closing without flying into void, and the counter reaches 8/8."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"STOP_KEYS|gem:nmap|gem:burp|gem:threat|collectedCount\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "Full guided narration run targets 12 minutes or less."
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S2-T2",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S2-T3",
+                      "title":  "Fallback page filled from GAME",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S2-T1"
+                                     ],
+                      "goal":  "Make GPU failure a complete static presentation path.",
+                      "scope":  "Sprint 2 task 3 only: render all findings and the closing argument from GAME in fallback.",
+                      "description":  "Static fallback lists each finding t + explanation and the closing argument so GPU failure still supports the talk.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "showFallback(\u0027manual\u0027) shows all eight titles and explanations at readable projector distance."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"showFallback|explanation|findings\\.map|GAME\\.findings\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S2-T3",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S2-GE",
+                      "title":  "Gate: content-complete demo",
+                      "status":  "pending",
+                      "tier":  "T3",
+                      "type":  "phase_exit",
+                      "priority":  "must",
+                      "depends_on":  [
+                                         "S2-T2",
+                                         "S2-T3"
+                                     ],
+                      "goal":  "Prove the full offline, content-complete ten-minute presentation demo.",
+                      "scope":  "Verify-only Sprint 2 ship gate; do not implement features.",
+                      "description":  "Full dry-run with narration around 10 minutes. Confirm NMAP blind spot hands off to Burp, Burp blind spot hands off to Threat Modeling, R works between runs, and runtime is offline.",
+                      "code_changing":  false,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            ".workflow/S2-GE/",
+                                            "memory-bank/"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The full dry run, escalation handoffs, reset, and offline checks pass."
+                                              ],
+                      "verification":  {
+                                           "scope":  "phase_exit",
+                                           "commands":  [
+                                                            "node -e \"const fs=require(\u0027fs\u0027);const h=fs.readFileSync(\u0027index.html\u0027,\u0027utf8\u0027); const n=(h.match(/stage:\\s*\u0027nmap\u0027/g)||[]).length; const b=(h.match(/stage:\\s*\u0027burp\u0027/g)||[]).length; const t=(h.match(/stage:\\s*\u0027threat\u0027/g)||[]).length; if(n\u003c3||b\u003c3||t\u003c2){console.error({n,b,t}); process.exit(1)} console.log(\u0027stages\u0027,{n,b,t})\""
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "DRY_RUN_10MIN=PASS"
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_mode":  "in_session_opus",
+                      "run_dir":  ".workflow/S2-GE",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S3-T1",
+                      "title":  "Terminal dock + progress sky tint",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "nice",
+                      "depends_on":  [
+                                         "S2-GE"
+                                     ],
+                      "goal":  "Add lightweight narration and visual progression polish.",
+                      "scope":  "Sprint 3 task 1 only: collapsible terminal, progress tint, and reduced-motion handling.",
+                      "description":  "Add collapsible #term narration and shift sky/fog warmer as stages complete, lightly mirroring day to sunset.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "Terminal shows collect lines and motion respects prefers-reduced-motion."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"prefers-reduced-motion|#term|progressTarget\" -Quiet"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S3-T1",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S3-T2",
+                      "title":  "Zone props + talkers cast",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "nice",
+                      "depends_on":  [
+                                         "S2-GE"
+                                     ],
+                      "goal":  "Make the three teaching zones visually distinct.",
+                      "scope":  "Sprint 3 task 2 only: lightweight props, labels, and station talkers.",
+                      "description":  "Add simple port spikes for NMAP, glass portal rings for Burp, labeled on-site/AWS/Azure pads for Threat, and sage/sunset talkers at stations.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "Each zone is visually distinct in a screenshot test."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "Manual screenshot PASS on NMAP, Burp, and Threat zones."
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S3-T2",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S3-T3",
+                      "title":  "Finale confetti + audio-free juice",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "nice",
+                      "depends_on":  [
+                                         "S3-T1"
+                                     ],
+                      "goal":  "Add a restrained, venue-safe completion effect.",
+                      "scope":  "Sprint 3 task 3 only: one-shot audio-free finale and reduced-motion behavior.",
+                      "description":  "Add subtle confetti on the final threat gem or closing. Use no sound, and disable or damp the effect under reduced motion.",
+                      "code_changing":  true,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The finale fires once and is disabled or damped under reduced motion."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"fireConfetti|confetti\" -Quiet"
+                                                        ],
+                                           "manual_checks":  [
+
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S3-T3",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S3-T4",
+                      "title":  "Research: file:// vs local serve on presentation laptop",
+                      "status":  "pending",
+                      "tier":  "T2",
+                      "type":  "task",
+                      "priority":  "nice",
+                      "depends_on":  [
+                                         "S2-GE"
+                                     ],
+                      "goal":  "Confirm the presentation laptop\u0027s reliable launch path.",
+                      "scope":  "Sprint 3 task 4 only: test file launch on the actual laptop and document the confirmed command.",
+                      "description":  "Verify whether start .\\index.html works with ES modules on the actual presentation laptop. If not, document npx serve as primary in OPS and pre-cache serve.",
+                      "code_changing":  false,
+                      "needs_research":  true,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            "OPS.md",
+                                            "index.html"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "A written launch line is confirmed on the target machine."
+                                              ],
+                      "verification":  {
+                                           "scope":  "task",
+                                           "commands":  [
+
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "LAPTOP_LAUNCH_CONFIRMED=PASS"
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_dir":  ".workflow/S3-T4",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  },
+                  {
+                      "id":  "S3-GE",
+                      "title":  "Gate: polish optional",
+                      "status":  "pending",
+                      "tier":  "T3",
+                      "type":  "phase_exit",
+                      "priority":  "nice",
+                      "depends_on":  [
+                                         "S3-T1",
+                                         "S3-T2"
+                                     ],
+                      "goal":  "Confirm optional polish did not break the shippable demo.",
+                      "scope":  "Verify-only optional Sprint 3 gate; run only if polish was attempted.",
+                      "description":  "Re-run the ten-minute dry run and ensure polish did not break reset or warps.",
+                      "code_changing":  false,
+                      "needs_research":  false,
+                      "researcher_policy":  "multi_path_opportunity_cost",
+                      "code_review_policy":  "frequent_after_implement",
+                      "files_allowed":  [
+                                            ".workflow/S3-GE/",
+                                            "memory-bank/"
+                                        ],
+                      "acceptance_criteria":  [
+                                                  "The polished demo retains working reset, warps, fallback, and narrated timing."
+                                              ],
+                      "verification":  {
+                                           "scope":  "phase_exit",
+                                           "commands":  [
+                                                            "Select-String -Path .\\index.html -Pattern \"resetGame|collectGem|showFallback\" | Measure-Object | Select-Object -ExpandProperty Count"
+                                                        ],
+                                           "manual_checks":  [
+                                                                 "POLISH_DRY_RUN=PASS"
+                                                             ]
+                                       },
+                      "implementation_agent":  "implementer",
+                      "verification_agent":  "skeptic-verifier",
+                      "run_mode":  "in_session_opus",
+                      "run_dir":  ".workflow/S3-GE",
+                      "attempts":  0,
+                      "max_retries":  1,
+                      "evidence":  [
+
+                                   ]
+                  }
+              ]
 }

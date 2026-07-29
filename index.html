@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!--
+  ACME Exposure Hunt — offline-first presentation shell (S0-T1 stub)
+
+  OFFLINE CHECKLIST (presentation day):
+  1. vendor/three.module.js must sit beside this file (Three.js r160, no CDN).
+  2. No network required at runtime — system font stacks only.
+  3. Test: start .\index.html  (fallback: npx --yes serve -l 5173 .)
+  4. Confirm title chrome appears and DevTools console has no 404 on Three.
+  5. If WebGL fails, #fallback will be populated in S0-T2 (stub empty for now).
+
+  PRESENTER CONTROLS (full wiring in later sprints):
+    Space / Enter   start from title screen
+    WASD / arrows   move (guided tour or free roam)
+    G               switch guided tour / free roam
+    1–6             warp to section starts (title, plaza, stations…)
+    H               toggle help panel
+    Esc             close card / return to hub
+    R               cold reset (gems, counter, cards)
+-->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACME Exposure Hunt</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f5ecd9'/%3E%3Ctext x='32' y='44' font-family='monospace' font-size='28' font-weight='bold' fill='%23d4673a' text-anchor='middle'%3EAE%3C/text%3E%3C/svg%3E">
+
+<style>
+  :root{
+    --cream:#f5ecd9; --cream-deep:#ead9bb; --paper:#fff9ec;
+    --ink:#2a1e15; --ink-soft:#5f4f41; --ink-mute:#a08b73;
+    --coral:#d4673a; --coral-deep:#b84f24; --coral-soft:#f2ae8b;
+    --sage:#8ba17c; --line:#dcc9a8;
+    --mono:ui-monospace, Consolas, "Courier New", monospace;
+    --body:system-ui, "Segoe UI", Roboto, sans-serif;
+    --hand:Georgia, "Times New Roman", serif;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; overflow:hidden; background:var(--cream); color:var(--ink); font-family:var(--body); }
+  #app{ position:fixed; inset:0; }
+  #app canvas{ display:block; }
+
+  .eyebrow{ font-family:var(--mono); font-size:12px; font-weight:500; letter-spacing:.22em; text-transform:lowercase; color:var(--coral); }
+  .caret{ display:inline-block; width:.55em; height:1.05em; background:var(--coral); vertical-align:-0.15em; animation:blink 1.05s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  #title{
+    position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(1200px 700px at 50% 30%, rgba(255,249,236,.94), rgba(245,236,217,.90)),
+      repeating-linear-gradient(0deg, rgba(220,201,168,.14) 0 1px, transparent 1px 44px),
+      repeating-linear-gradient(90deg, rgba(220,201,168,.14) 0 1px, transparent 1px 44px);
+    text-align:center;
+  }
+  #title .inner{ max-width:860px; padding:32px; }
+  #title .tchrome{ font-family:var(--mono); font-size:13px; color:var(--ink-mute); letter-spacing:.14em; margin-bottom:26px; }
+  #title h1{ font-family:var(--mono); font-weight:800; font-size:clamp(40px,6vw,76px); line-height:1.04; letter-spacing:-0.02em; }
+  #title h1 .cc{ color:var(--coral); }
+  #title .sub{ font-family:var(--mono); font-weight:700; font-size:clamp(18px,2.4vw,28px); margin-top:14px; color:var(--ink-soft); }
+  #title .theme{ font-family:var(--hand); font-size:clamp(20px,2.4vw,28px); color:var(--coral-deep); margin-top:20px; font-style:italic; }
+  #title .press{ font-family:var(--mono); font-size:16px; font-weight:700; margin-top:28px; color:var(--ink); animation:pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse{ 50%{ opacity:.55; } }
+
+  .hud{ position:fixed; z-index:40; user-select:none; }
+  #counter{
+    top:18px; right:22px; font-family:var(--mono); font-size:14px; font-weight:700;
+    background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:8px 14px;
+    display:none;
+  }
+  #counter .n{ color:var(--coral-deep); }
+
+  #term{
+    position:fixed; left:20px; bottom:56px; z-index:40; width:390px; max-width:44vw;
+    background:rgba(42,30,21,.93); color:var(--cream); border-radius:12px; overflow:hidden;
+    font-family:var(--mono); display:none;
+  }
+  #term .bar{ display:flex; align-items:center; gap:6px; padding:8px 12px; background:rgba(255,249,236,.06); font-size:11px; color:var(--ink-mute); }
+  #term .bar i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+  #term .r{ background:var(--coral); } #term .y{ background:#e8b174; } #term .g{ background:var(--sage); }
+  #term .lines{ padding:10px 14px 12px; font-size:12px; line-height:1.75; min-height:44px; color:var(--coral-soft); }
+
+  #card{
+    position:fixed; z-index:50; top:50%; right:34px; transform:translateY(-50%);
+    width:min(430px, 36vw); background:var(--paper); border:1px solid var(--line); border-radius:18px;
+    padding:26px 28px; display:none;
+  }
+
+  #help{
+    position:fixed; z-index:70; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(42,30,21,.35);
+  }
+  #help .panel{
+    width:min(560px, 88vw); background:var(--paper); border:1px solid var(--line);
+    border-radius:18px; padding:28px 32px;
+  }
+  #help h2{ font-family:var(--mono); font-weight:800; font-size:22px; margin:8px 0 14px; }
+
+  #fallback{
+    position:fixed; inset:0; z-index:90; display:none; overflow:auto;
+    background:var(--cream); padding:48px 24px;
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="title">
+  <div class="inner">
+    <div class="tchrome">~/acme-exposure-hunt $ ./boot <span class="caret" style="width:8px;height:14px"></span></div>
+    <h1><span class="cc">ACME</span> Exposure Hunt</h1>
+    <div class="sub">three passes · NMAP · Burp · Threat Modeling</div>
+    <div class="theme">what each lens sees — and what it misses</div>
+    <div class="press">Press SPACE or ENTER to start&nbsp;<span class="caret"></span></div>
+  </div>
+</div>
+
+<div class="hud" id="counter">findings <span class="n" id="cnum">0</span>/8</div>
+
+<div id="term">
+  <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>~/acme-exposure-hunt</span></div>
+  <div class="lines" id="tlines">shell ready — game loop arrives in Sprint 1</div>
+</div>
+
+<div id="card"><div id="cardbody"></div></div>
+
+<div id="help">
+  <div class="panel">
+    <div class="eyebrow">presenter controls</div>
+    <h2>how to drive this thing</h2>
+    <p style="font-size:14px;color:var(--ink-soft);line-height:1.6">Full keymap wired in later sprints. See header comment for Space/Enter, WASD, G, 1–6, H, Esc, R.</p>
+  </div>
+</div>
+
+<div id="fallback"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+window.__worldBooted = true;
+
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0xf5ecd9);
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xf5ecd9, 40, 120);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
+camera.position.set(0, 8, 18);
+camera.lookAt(0, 0, 0);
+
+const hemi = new THREE.HemisphereLight(0xfff0e0, 0x8ba17c, 0.9);
+scene.add(hemi);
+
+const sun = new THREE.DirectionalLight(0xffe9c8, 0.6);
+sun.position.set(30, 50, 20);
+scene.add(sun);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80),
+  new THREE.MeshStandardMaterial({ color: 0xead9bb, roughness: 0.95 })
+);
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+const marker = new THREE.Mesh(
+  new THREE.BoxGeometry(2, 2, 2),
+  new THREE.MeshStandardMaterial({ color: 0xd4673a })
+);
+marker.position.y = 1;
+scene.add(marker);
+
+function tick(){
+  marker.rotation.y += 0.005;
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+tick();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
