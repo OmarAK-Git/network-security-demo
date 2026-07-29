@@ -21,7 +21,7 @@
                      "verification_agent":  "skeptic-verifier",
                      "test_runner_agent":  "test-runner",
                      "test_runner_policy":  "gates_and_major_sections",
-                     "active_sprint":  "sprint-1"
+                     "active_sprint":  "sprint-2"
                  },
     "status_values":  [
                           "pending",
@@ -398,7 +398,7 @@
                   {
                       "id":  "S1-GE",
                       "title":  "Gate: vertical slice",
-                      "status":  "in_progress",
+                      "status":  "done",
                       "tier":  "T3",
                       "type":  "phase_exit",
                       "priority":  "must",
@@ -440,13 +440,14 @@
                       "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S1-GE/results/verifier-result.md",
+                                       ".workflow/S1-GE/results/test-runner-result.md"
                                    ]
                   },
                   {
                       "id":  "S2-T1",
                       "title":  "Author window.GAME content object",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -480,7 +481,7 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S2-T1",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 
