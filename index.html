@@ -109,11 +109,17 @@
     position:fixed; z-index:70; inset:0; display:none; align-items:center; justify-content:center;
     background:rgba(42,30,21,.35);
   }
+  #help.on{ display:flex; }
   #help .panel{
     width:min(560px, 88vw); background:var(--paper); border:1px solid var(--line);
-    border-radius:18px; padding:28px 32px;
+    border-radius:18px; padding:28px 32px; box-shadow:0 24px 70px rgba(42,30,21,.3);
   }
   #help h2{ font-family:var(--mono); font-weight:800; font-size:22px; margin:8px 0 14px; }
+  #help table{ width:100%; border-collapse:collapse; font-size:14px; }
+  #help td{ padding:7px 0; border-bottom:1px solid var(--line); color:var(--ink-soft); }
+  #help td:first-child{ width:170px; }
+  #help kbd{ font-family:var(--mono); font-size:12px; background:var(--cream-deep); border-radius:6px; padding:2px 8px; color:var(--ink); margin-right:4px; }
+  #help .foot{ font-family:var(--hand); font-size:20px; color:var(--coral-deep); margin-top:14px; }
 
   #fallback{
     position:fixed; inset:0; z-index:90; display:none; overflow:auto;
@@ -178,7 +184,24 @@
   <div class="panel">
     <div class="eyebrow">presenter controls</div>
     <h2>how to drive this thing</h2>
-    <p style="font-size:14px;color:var(--ink-soft);line-height:1.6">Full keymap wired in later sprints. See header comment for Space/Enter, WASD, G, 1–6, H, Esc, R.</p>
+    <table>
+      <tr><td><kbd>G</kbd></td><td>switch mode: guided tour / free roam</td></tr>
+      <tr><td>guided: hold <kbd>↑</kbd> or <kbd>W</kbd></td><td>walk the route forward, auto-stops at every station</td></tr>
+      <tr><td>guided: hold <kbd>↓</kbd> or <kbd>S</kbd></td><td>walk back to the previous stop</td></tr>
+      <tr><td>guided: release</td><td>stop and present · press again to move on</td></tr>
+      <tr><td>free roam: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / arrows</td><td>move Scout, solid objects block him</td></tr>
+      <tr><td><kbd>SPACE</kbd></td><td>jump</td></tr>
+      <tr><td>mouse drag</td><td>orbit camera · scroll to zoom</td></tr>
+      <tr><td><kbd>1</kbd></td><td>title screen (press start)</td></tr>
+      <tr><td><kbd>2</kbd></td><td>ACME briefing (plaza)</td></tr>
+      <tr><td><kbd>3</kbd></td><td>the NMAP sweep</td></tr>
+      <tr><td><kbd>4</kbd></td><td>the Burp proxy</td></tr>
+      <tr><td><kbd>5</kbd></td><td>the trust map</td></tr>
+      <tr><td><kbd>6</kbd></td><td>the debrief</td></tr>
+      <tr><td><kbd>ESC</kbd></td><td>close cards / help, then return to hub</td></tr>
+      <tr><td><kbd>H</kbd></td><td>toggle this panel</td></tr>
+    </table>
+    <div class="foot">you can never get stuck. worst case, press ESC.</div>
   </div>
 </div>
 
@@ -391,20 +414,31 @@ scene.add(scoutShadow);
 
 const player = { yaw: 0, speed: 11, popT: 0, vy: 0, jy: 0, landT: 0 };
 
-// stub guided rail — short plaza loop (full ST/ORDER in S1-T3)
-const STOP_KEYS = [null, 'plaza', 'nmap', 'closing'];
-const STOP_LABELS = { plaza: 'ACME plaza', nmap: 'NMAP zone (stub)', closing: 'closing pad (stub)' };
+const HUB = new THREE.Vector3(0, 0, 8);
+const ST = {
+  plaza:   { pos: new THREE.Vector3(0, 0, 8),   key: 2, label: 'ACME briefing' },
+  nmap:    { pos: new THREE.Vector3(-22, 0, -8), key: 3, label: 'the NMAP sweep' },
+  burp:    { pos: new THREE.Vector3(-8, 0, -22), key: 4, label: 'the Burp proxy' },
+  threat:  { pos: new THREE.Vector3(24, 0, -4),  key: 5, label: 'the trust map' },
+  closing: { pos: new THREE.Vector3(18, 0, 14),  key: 6, label: 'the debrief' },
+};
+const ORDER = ['plaza', 'nmap', 'burp', 'threat', 'closing'];
+
+const STOP_KEYS = [null, 'plaza', 'nmap', 'burp', 'threat', 'closing'];
+const SECTION_STOP = { plaza: 1, nmap: 2, burp: 3, threat: 4, closing: 5 };
 const tour = { s: 0, v: 0, lock: false, samples: [], cum: [], stopS: new Array(STOP_KEYS.length).fill(0), len: 0 };
 {
   const wp = [], stopWp = [];
   const pushStop = (v) => { stopWp.push(wp.length); wp.push(v); };
-  pushStop(new THREE.Vector3(0, 0, 8));
+  pushStop(ST.plaza.pos.clone());
   wp.push(new THREE.Vector3(-10, 0, 2));
-  pushStop(new THREE.Vector3(-22, 0, -8));
-  wp.push(new THREE.Vector3(-8, 0, -22));
-  pushStop(new THREE.Vector3(12, 0, -18));
-  wp.push(new THREE.Vector3(24, 0, -4));
-  pushStop(new THREE.Vector3(18, 0, 14));
+  pushStop(ST.nmap.pos.clone());
+  wp.push(new THREE.Vector3(-14, 0, -16));
+  pushStop(ST.burp.pos.clone());
+  wp.push(new THREE.Vector3(8, 0, -20));
+  pushStop(ST.threat.pos.clone());
+  wp.push(new THREE.Vector3(22, 0, 6));
+  pushStop(ST.closing.pos.clone());
   const curve = new THREE.CatmullRomCurve3(wp, false, 'catmullrom', 0.5);
   const pts = curve.getSpacedPoints(280).map((p) => ({ x: p.x, z: p.z }));
   for(let iter = 0; iter < 2; iter++){
@@ -430,7 +464,7 @@ const tour = { s: 0, v: 0, lock: false, samples: [], cum: [], stopS: new Array(S
       const d = (p.x - w.x) ** 2 + (p.z - w.z) ** 2;
       if(d < bd){ bd = d; best = i; }
     });
-    tour.stopS[k] = tour.cum[best];
+    tour.stopS[k + 1] = tour.cum[best];
   });
   tour.stopS[0] = 0;
   tour.stopS[tour.stopS.length - 1] = tour.len;
@@ -454,8 +488,8 @@ function anyDriveHeld(){
 
 function arriveStop(k){
   const key = STOP_KEYS[k];
-  if(!key) say('hub — hold ↑ or W to walk the stub rail');
-  else say('stop: ' + (STOP_LABELS[key] || key));
+  if(!key) say('hub — hold ↑ or W to walk the route');
+  else say('stop: ' + (ST[key] ? ST[key].label : key));
 }
 
 function guidedTick(dt){
@@ -491,14 +525,72 @@ function guidedTick(dt){
 }
 
 const titleEl = document.getElementById('title');
+const helpEl = document.getElementById('help');
+const cardEl = document.getElementById('card');
 const hintEl = document.getElementById('hint');
 const termEl = document.getElementById('term');
 const tlinesEl = document.getElementById('tlines');
 let started = false;
 let titleShown = true;
+let cardOwner = null;
 let mode = 'guided';
 let camYaw = 0, camPitch = 0.48, camDist = 13;
 let dragging = false, lastDragT = -10, dragLX = 0, dragLY = 0;
+const warpRings = [];
+
+function hideCard(){
+  cardOwner = null;
+  if(cardEl) cardEl.style.display = 'none';
+}
+function showTitle(){
+  titleShown = true;
+  titleEl.classList.remove('hidden');
+  hideCard();
+}
+function warpFX(pos){
+  player.popT = 1;
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.4, 0.7, 24),
+    new THREE.MeshBasicMaterial({ color: PAL.coral, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(pos.x, 0.06, pos.z);
+  scene.add(ring);
+  ring.userData = { t: 0 };
+  warpRings.push(ring);
+}
+function warpTo(key){
+  if(!started) startGame();
+  hideCard();
+  const P = ST[key].pos;
+  const k = SECTION_STOP[key];
+  if(mode === 'guided'){
+    tour.s = tour.stopS[k];
+    tour.v = 0;
+    tour.lock = anyDriveHeld();
+    const p = tourPos(tour.s);
+    scout.position.set(p.x, 0, p.z);
+  }else{
+    const toHub = HUB.clone().sub(P).setLength(4);
+    scout.position.set(P.x + toHub.x, 0, P.z + toHub.z);
+  }
+  const toHub = HUB.clone().sub(scout.position);
+  player.yaw = Math.atan2(-toHub.x, -toHub.z);
+  camYaw = Math.atan2(toHub.x, toHub.z);
+  warpFX(scout.position);
+  say('warp: ' + ST[key].label);
+}
+function warpHub(){
+  hideCard();
+  scout.position.set(HUB.x, 0, HUB.z);
+  player.yaw = 0;
+  camYaw = 0;
+  camPitch = 0.48;
+  camDist = 13;
+  if(mode === 'guided'){ tour.s = tour.stopS[0]; tour.v = 0; tour.lock = anyDriveHeld(); }
+  warpFX(scout.position);
+  say('back at the hub — hold ↑ or W to continue');
+}
 
 function say(msg){
   if(!tlinesEl) return;
@@ -537,7 +629,7 @@ function startGame(){
   titleEl.classList.add('hidden');
   if(termEl) termEl.style.display = 'block';
   if(hintEl) hintEl.style.display = 'block';
-  say(mode === 'guided' ? 'hold ↑ or W to walk the stub rail' : 'free roam — WASD / arrows');
+  say(mode === 'guided' ? 'hold ↑ or W to walk the route' : 'free roam — WASD / arrows');
 }
 titleEl.addEventListener('click', startGame);
 
@@ -548,14 +640,25 @@ window.addEventListener('keydown', (e) => {
     if(titleShown){ startGame(); return; }
     if(k === ' ' && started && player.jy <= 0.001){ player.vy = 8; return; }
   }
-  if(k === 'g' || k === 'G'){ setMode(mode === 'guided' ? 'free' : 'guided'); return; }
-  if(k === 'h' || k === 'H'){
-    const helpEl = document.getElementById('help');
-    if(helpEl) helpEl.classList.toggle('on');
+  if(k === 'h' || k === 'H'){ helpEl.classList.toggle('on'); return; }
+  if(k === 'g' || k === 'G'){
+    if(!started || titleShown) return;
+    setMode(mode === 'guided' ? 'free' : 'guided');
     return;
   }
+  if(k === 'Escape'){
+    if(helpEl.classList.contains('on')){ helpEl.classList.remove('on'); return; }
+    if(titleShown && started){ titleEl.classList.add('hidden'); titleShown = false; return; }
+    if(cardOwner){ hideCard(); return; }
+    if(started){ warpHub(); }
+    return;
+  }
+  if(k === '1'){ showTitle(); return; }
+  const map = { '2': 'plaza', '3': 'nmap', '4': 'burp', '5': 'threat', '6': 'closing' };
+  if(map[k]){ warpTo(map[k]); return; }
   keys[k.toLowerCase()] = true;
 });
+helpEl.addEventListener('click', (e) => { if(e.target === helpEl) helpEl.classList.remove('on'); });
 window.addEventListener('keyup', (e) => {
   keys[e.key.toLowerCase()] = false;
   if(!anyDriveHeld()) tour.lock = false;
@@ -657,6 +760,14 @@ function tick(){
   scout.scale.setScalar(pop);
   scoutShadow.position.set(scout.position.x, 0.04, scout.position.z);
   scoutShadow.scale.setScalar((1 - hop * 0.4) * Math.max(0.45, 1 - player.jy * 0.14));
+
+  for(let i = warpRings.length - 1; i >= 0; i--){
+    const ring = warpRings[i];
+    ring.userData.t += dt;
+    ring.scale.setScalar(1 + ring.userData.t * 2.8);
+    ring.material.opacity = Math.max(0, 0.9 - ring.userData.t * 1.4);
+    if(ring.userData.t > 0.65){ scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); warpRings.splice(i, 1); }
+  }
 
   if(titleShown){
     const a = clockT * (RM ? 0.015 : 0.05);

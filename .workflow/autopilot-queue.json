@@ -269,7 +269,7 @@
                   {
                       "id":  "S1-T3",
                       "title":  "Stations ST/ORDER + warp keys + help",
-                      "status":  "in_progress",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -301,16 +301,18 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S1-T3",
-                      "attempts":  1,
+                      "attempts":  2,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S1-T3/results/verifier-result.md",
+                                       ".workflow/S1-T3/results/code-review-result.md",
+                                       ".workflow/S1-T3/results/implementer-result.md"
                                    ]
                   },
                   {
                       "id":  "S1-T4",
                       "title":  "Card system + one gem collectible",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -342,7 +344,7 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S1-T4",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 
