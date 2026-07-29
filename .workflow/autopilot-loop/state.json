@@ -4,26 +4,40 @@
 
                                    ],
                        "evidence":  [
-                                        ".workflow/S1-T2/results/verifier-result.md"
+                                        ".workflow/S0-GE/results/verifier-result.md",
+                                        ".workflow/S1-GE/results/verifier-result.md",
+                                        ".workflow/S2-T3/results/verifier-result.md",
+                                        ".workflow/S2-GE/results/test-runner-result.md"
                                     ],
-                       "updated_at":  "2026-07-29T13:31:30-04:00",
-                       "stop_reason":  null,
-                       "next_runnable":  "S1-T3",
+                       "updated_at":  "2026-07-29T15:30:45-04:00",
+                       "stop_reason":  "S2-GE test-runner PASS but gate_model claude-opus-5-thinking-high API usage limit reached after 3 Task attempts; queue not updated to done (protocol: Opus verdict required).",
+                       "next_runnable":  "S2-GE",
                        "flags":  [
-                                     "draining"
+                                     "draining",
+                                     "awaiting_opus_gate"
                                  ],
                        "human_needed":  [
-
+                                            "S2-T2: ~10-min narration timing rehearsal",
+                                            "S2-T3: physical projector-distance readability",
+                                            "S2-GE: wall-clock DRY_RUN_10MIN (functional pass only so far)",
+                                            "S2-GE: Opus gate model API limit — re-run gate verdict"
                                         ],
                        "completed_this_run":  [
                                                   "S0-T1",
                                                   "S0-T2",
                                                   "S0-GE",
                                                   "S1-T1",
-                                                  "S1-T2"
+                                                  "S1-T2",
+                                                  "S1-T3",
+                                                  "S1-T4",
+                                                  "S1-T5",
+                                                  "S1-GE",
+                                                  "S2-T1",
+                                                  "S2-T2",
+                                                  "S2-T3"
                                               ],
-                       "status":  "in_progress",
-                       "item_id":  "S1-T3"
+                       "status":  "stopped",
+                       "item_id":  "S2-GE"
                    },
     "queue_path":  ".workflow/autopilot-queue.json",
     "goal":  "Bounded GSD autopilot loop for ACME Exposure Hunt."

@@ -1,25 +1,18 @@
-# Tasks
-
-The machine-readable task source is `.workflow/autopilot-queue.json`; detailed wording and verification remain authoritative in `docs/game-plan.md`.
+ï»¿# Tasks
 
 ## Must-ship path
 
-- **Sprint 0:** vendor Three.js, create the static shell, and prove offline/fallback behavior.
-  - `S0-T1` **done** — evidence `.workflow/S0-T1/results/verifier-result.md`
-  - `S0-T2` **done** — evidence `.workflow/S0-T2/results/verifier-result.md`
-  - `S0-GE` **done** — offline shell gate
-- **Sprint 1:** playable vertical slice (Path A locked for S1-T1).
-- **Sprint 2:** full ACME content + rail + fallback fill.
-- **Ship gate:** `S2-GE`.
+- Sprint 0: **done** (S0-T1, S0-T2, S0-GE)
+- Sprint 1: **done** (S1-T1..S1-T5, S1-GE) â€” Path A locked
+- Sprint 2: S2-T1..S2-T3 **done**; **S2-GE in_progress** awaiting Opus gate verdict
+- Ship gate: S2-GE â€” not closed
 
-## Optional polish
+## Human residuals
 
-- **Sprint 3:** cut if it threatens `S2-GE`.
+- ~10-min narration timing dry run
+- Projector-distance fallback readability
+- Re-run Opus S2-GE when API available
 
-## Execution policy
+## Optional
 
-- Task-scoped verification by default; phase gates only as explicit `phase_exit` items.
-- Order: research? ? implement ? code-review? ? skeptic-verify.
-- Never mark done without verifier evidence.
-- S1-T1 Path A is user-locked.
-
+- Sprint 3: do not start before S2-GE Opus PASS
