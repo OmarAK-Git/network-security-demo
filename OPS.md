@@ -13,14 +13,15 @@ Keep this file concise; status belongs in `memory-bank/` and `.workflow/`.
 ## Build and run
 
 - Build: not required (static).
-- Preferred run: `start .\index.html`.
-- Fallback run: `npx --yes serve -l 5173 .`, then open `http://localhost:5173/`.
+- Primary run: `npx --yes serve -l 5173 .`, then open `http://localhost:5173/` (if 5173 is busy, use the Local URL `serve` prints).
+- Optional try-first: `start .\index.html` (`file://`) — may fail on Chrome ES modules / import maps; if the world never boots or static fallback appears, use primary serve.
 - Test: not configured yet; use task verification from the plan.
 - Lint: not configured yet.
 - Typecheck: not configured yet.
 - Stop gate: existence checks only until real commands exist.
+- LAPTOP_LAUNCH: **provisional** until confirmed on the presentation laptop (not verified in this environment).
 
-The `npx` fallback can require a one-time network fetch when uncached. Presentation runtime must use vendored Three.js r160 and local/system fonts with no CDN.
+The `npx` primary can require a one-time network fetch when uncached — pre-cache `serve` on the presentation machine before talk day. Presentation runtime must use vendored Three.js r160 and local/system fonts with no CDN.
 
 ## Autopilot defaults
 
@@ -37,8 +38,7 @@ Order is research? → implement → code-review? → skeptic-verify. Never mark
 
 ## Operational risks
 
-- Confirm `file://` ES-module behavior on the presentation laptop; use local serve if blocked.
-- Resolve reference port versus minimal rewrite in `S1-T1`.
+- LAPTOP_LAUNCH provisional: confirm primary serve (and optional `file://`) on the presentation laptop before talk day.
 - Preserve the static fallback for WebGL/GPU failure.
 
 ## Permissioned setup

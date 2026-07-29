@@ -95,10 +95,20 @@
     background:rgba(42,30,21,.93); color:var(--cream); border-radius:12px; overflow:hidden;
     font-family:var(--mono); display:none;
   }
-  #term .bar{ display:flex; align-items:center; gap:6px; padding:8px 12px; background:rgba(255,249,236,.06); font-size:11px; color:var(--ink-mute); }
+  #term .bar{
+    display:flex; align-items:center; gap:6px; padding:8px 12px; background:rgba(255,249,236,.06);
+    font-size:11px; color:var(--ink-mute); cursor:pointer; user-select:none;
+  }
   #term .bar i{ width:9px; height:9px; border-radius:50%; display:inline-block; }
   #term .r{ background:var(--coral); } #term .y{ background:#e8b174; } #term .g{ background:var(--sage); }
-  #term .lines{ padding:10px 14px 12px; font-size:12px; line-height:1.75; min-height:44px; color:var(--coral-soft); }
+  #term .term-path{ flex:1; }
+  #term .term-chev{ margin-left:auto; font-size:10px; color:var(--coral-soft); transition:transform .2s ease; }
+  #term.collapsed .term-chev{ transform:rotate(-90deg); }
+  #term .lines{
+    padding:10px 14px 12px; font-size:12px; line-height:1.75; min-height:44px; color:var(--coral-soft);
+    overflow:hidden; transition:max-height .25s ease, padding .25s ease, opacity .2s ease;
+  }
+  #term.collapsed .lines{ max-height:0; padding-top:0; padding-bottom:0; opacity:0; min-height:0; }
 
   #card{
     position:fixed; z-index:50; top:50%; right:34px; transform:translateY(-50%) translateX(24px);
@@ -137,6 +147,7 @@
   @media (prefers-reduced-motion: reduce){
     #card .bub, #card .so{ animation:none; opacity:1; transform:none; }
     #card{ transition:none; }
+    #term .term-chev, #term .lines{ transition:none; }
   }
 
   #help{
@@ -214,7 +225,9 @@
 <div class="hud" id="hint">mode · <b>guided tour</b> · hold <kbd>↑</kbd></div>
 
 <div id="term">
-  <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>~/acme-exposure-hunt</span></div>
+  <div class="bar" role="button" tabindex="0" aria-expanded="true" aria-controls="tlines">
+    <i class="r"></i><i class="y"></i><i class="g"></i><span class="term-path">~/acme-exposure-hunt</span><span class="term-chev" aria-hidden="true">▾</span>
+  </div>
   <div class="lines" id="tlines">shell ready — game loop arrives in Sprint 1</div>
 </div>
 
@@ -521,6 +534,22 @@ const sky = new THREE.Mesh(
 );
 scene.add(sky);
 
+const skyUniforms = sky.material.uniforms;
+const skyTopBase = srgb('#fdf5e4');
+const skyTopWarm = srgb('#fde8c4');
+const skyBotBase = srgb('#ead9bb');
+const skyBotWarm = srgb('#e8945a');
+const fogBase = new THREE.Color(PAL.creamDeep);
+const fogWarm = new THREE.Color('#e4a872');
+let progressTarget = 0;
+let progress = 0;
+
+function applySkyProgress(p){
+  skyUniforms.top.value.copy(skyTopBase).lerp(skyTopWarm, p);
+  skyUniforms.bottom.value.copy(skyBotBase).lerp(skyBotWarm, p);
+  scene.fog.color.copy(fogBase).lerp(fogWarm, p);
+}
+
 const WORLD_R = 70;
 function matL(color){ return new THREE.MeshLambertMaterial({ color }); }
 
@@ -750,6 +779,7 @@ function collectGem(c){
   if(counterEl) counterEl.style.display = 'block';
   if(cnumEl) cnumEl.textContent = collectedCount;
   showCard('gem:' + c.F.stage + ':' + c.stageIdx, gemCardHTML(c.F, c.i), !!c.F.final);
+  progressTarget = collectedCount / TOTAL_FINDINGS;
   say('collected: ' + c.F.t);
 }
 
@@ -951,6 +981,19 @@ const cardBody = document.getElementById('cardbody');
 const hintEl = document.getElementById('hint');
 const termEl = document.getElementById('term');
 const tlinesEl = document.getElementById('tlines');
+const termBar = termEl ? termEl.querySelector('.bar') : null;
+let termCollapsed = false;
+function toggleTerm(){
+  termCollapsed = !termCollapsed;
+  if(termEl) termEl.classList.toggle('collapsed', termCollapsed);
+  if(termBar) termBar.setAttribute('aria-expanded', String(!termCollapsed));
+}
+if(termBar){
+  termBar.addEventListener('click', toggleTerm);
+  termBar.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggleTerm(); }
+  });
+}
 const counterEl = document.getElementById('counter');
 const cnumEl = document.getElementById('cnum');
 let started = false;
@@ -1074,6 +1117,9 @@ function resetGame(){
     c.halo.material.opacity = 0.7;
     c.sh.visible = true;
   }
+  progressTarget = 0;
+  progress = 0;
+  applySkyProgress(0);
   warpHub();
   say('cold reset — gems restored, counter 0');
 }
@@ -1260,6 +1306,10 @@ function tick(){
     ring.material.opacity = Math.max(0, 0.9 - ring.userData.t * 1.4);
     if(ring.userData.t > 0.65){ scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); warpRings.splice(i, 1); }
   }
+
+  if(RM) progress = progressTarget;
+  else progress += (progressTarget - progress) * (1 - Math.pow(0.02, dt));
+  applySkyProgress(progress);
 
   if(started && !titleShown) collectTick(dt);
   if(started && !titleShown) stationProxTick();
