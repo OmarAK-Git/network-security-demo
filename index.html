@@ -4,6 +4,25 @@
 <!--
   ACME Exposure Hunt — offline-first presentation shell (S0-T1 stub)
 
+  PORT STRATEGY: Path A — surgically fork Clawd's Quest (reference at
+  %TEMP%\claude-waterloo-game\index.html) and strip meetup-specific bits;
+  preserve the proven projector-friendly engine, adapt content to ACME.
+
+  Path A forks Clawd's Quest mechanically so presentation day keeps a
+  battle-tested solo-demo engine—guided tour with hold-to-advance rail stops,
+  proximity cards, collectible findings, warp keys, terminal dock, help overlay,
+  and WebGL fallback—while swapping only what the ACME brief requires: meetup
+  lineup, sponsors, Luma QR, and CDN fonts/Three are removed; window.GAME holds
+  Lab 3 copy; stations and rail shrink to ~10–12 stops (plaza → 3 NMAP → 3 Burp
+  → 2 threat → closing); cast becomes Scout/Analyst; Three.js r160 is vendored
+  locally with a system font stack for zero runtime network. Mirroring the
+  reference shape reduces invention risk the night before; deviations are limited
+  to offline hardening, shorter pacing, and ACME content.
+
+  KEEP / STRIP (detail in .workflow/S1-T1/results/researcher-result.md):
+    KEEP — single-file engine, guided rail, gems/cards, warp keys, fallback.
+    STRIP — DEMOS/AGENDA/sponsor/register/Luma, CDN fonts & Three, Waterloo branding.
+
   OFFLINE CHECKLIST (presentation day):
   1. vendor/three.module.js must sit beside this file (Three.js r160, no CDN).
   2. No network required at runtime — system font stacks only.

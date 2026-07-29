@@ -2,24 +2,21 @@
 
 ## Current state
 
-Sprint 0 tasks complete through `S0-T2`. Next is gate `S0-GE` (offline shell). Vendored Three.js r160, stub shell, and WebGL/static fallback skeleton are skeptic-verified.
+Sprint 0 complete (`S0-GE` PASS). `S1-T1` done — Path A locked and recorded in `index.html` header. Next: `S1-T2` core loop (player, camera, guided rail stub).
 
 ## Immediate focus
 
-1. Pass `S0-GE`, then Sprint 1 vertical slice through `S1-GE`.
-2. Continue must-ship path to `S2-GE`.
-3. Do not begin Sprint 3 before `S2-GE` passes.
+1. Build vertical slice through `S1-GE`.
+2. Then Sprint 2 content through `S2-GE`.
+3. Do not start Sprint 3 before `S2-GE`.
 
 ## Locked constraints
 
-- Solo presenter demo, roughly 10 minutes.
-- Three stages: NMAP → Burp Suite → Threat Modeling.
-- Mirror Clawd's Quest / `claude-waterloo-game` mechanically and structurally.
-- No runtime CDN, audience devices, multiplayer, or mandatory package install.
-- Preferred launch is `start .\index.html`; local `serve` is a fallback.
-- **S1-T1 Path A locked:** surgically fork reference HTML and strip meetup-specific parts.
+- Path A: surgically fork reference, strip meetup bits, vendor Three, system fonts.
+- Solo ~10 min presenter demo; NMAP → Burp → Threat.
+- Offline-first; prefer `npx --yes serve -l 5173 .` if `file://` modules fail.
 
 ## Active risks
 
-- Confirm `file://` ES-module behavior on the presentation laptop.
-- Keep the static fallback presentation-complete for WebGL failure (S2-T3 fills content).
+- Path A fork of large reference HTML must stay offline and ACME-scoped.
+- Interactive ACs need browser playtesting, not assertion-only.

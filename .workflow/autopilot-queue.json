@@ -181,7 +181,7 @@
                   {
                       "id":  "S1-T1",
                       "title":  "Research: port strategy vs rewrite",
-                      "status":  "pending",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -214,16 +214,19 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S1-T1",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S1-T1/results/verifier-result.md",
+                                       ".workflow/S1-T1/results/researcher-result.md",
+                                       ".workflow/S1-T1/results/code-review-result.md",
+                                       ".workflow/S1-T1/results/implementer-result.md"
                                    ]
                   },
                   {
                       "id":  "S1-T2",
                       "title":  "Core loop: player, camera, guided rail stub",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -255,7 +258,7 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S1-T2",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 
