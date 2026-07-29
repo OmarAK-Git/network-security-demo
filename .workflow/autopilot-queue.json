@@ -535,7 +535,7 @@
                   {
                       "id":  "S2-T3",
                       "title":  "Fallback page filled from GAME",
-                      "status":  "in_progress",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -570,13 +570,15 @@
                       "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S2-T3/results/verifier-result.md",
+                                       ".workflow/S2-T3/results/code-review-result.md",
+                                       ".workflow/S2-T3/results/implementer-result.md"
                                    ]
                   },
                   {
                       "id":  "S2-GE",
                       "title":  "Gate: content-complete demo",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T3",
                       "type":  "phase_exit",
                       "priority":  "must",
@@ -611,7 +613,7 @@
                       "verification_agent":  "skeptic-verifier",
                       "run_mode":  "in_session_opus",
                       "run_dir":  ".workflow/S2-GE",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 

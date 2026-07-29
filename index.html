@@ -167,11 +167,17 @@
   #fallback .sub{ font-family:var(--mono); font-weight:700; font-size:22px; color:var(--ink-soft); margin-top:8px; }
   #fallback .theme{ font-family:var(--hand); font-size:26px; color:var(--coral-deep); margin-top:14px; }
   #fallback .meta{ font-family:var(--mono); font-size:14px; color:var(--ink-soft); margin-top:16px; line-height:1.9; }
-  #fallback h3{ font-family:var(--mono); font-size:13px; font-weight:700; letter-spacing:.2em; text-transform:lowercase; color:var(--coral); margin:34px 0 10px; }
-  #fallback .frow{ display:flex; gap:16px; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; }
-  #fallback .frow .t{ font-family:var(--mono); font-weight:700; color:var(--coral-deep); min-width:64px; }
-  #fallback .frow .n{ font-weight:600; min-width:150px; flex:1; }
-  #fallback .frow .w{ color:var(--ink-soft); flex:2; }
+  #fallback h3{ font-family:var(--mono); font-size:14px; font-weight:700; letter-spacing:.2em; text-transform:lowercase; color:var(--coral); margin:34px 0 14px; }
+  #fallback .frow{ padding:18px 0; border-bottom:1px solid var(--line); }
+  #fallback .frow .t{ display:block; font-family:var(--mono); font-weight:700; font-size:13px; letter-spacing:.12em; color:var(--coral-deep); margin-bottom:6px; }
+  #fallback .frow .n{ display:block; font-family:var(--mono); font-weight:800; font-size:clamp(19px,2.4vw,24px); line-height:1.25; color:var(--ink); margin-bottom:8px; }
+  #fallback .frow .w{ display:block; font-size:clamp(17px,2vw,20px); line-height:1.55; color:var(--ink-soft); max-width:68ch; }
+  #fallback .close{ margin-top:8px; padding:22px 24px; background:var(--paper); border:1px solid var(--line); border-radius:16px; }
+  #fallback .close .eyebrow{ font-family:var(--mono); font-size:12px; font-weight:700; letter-spacing:.2em; text-transform:lowercase; color:var(--coral); margin-bottom:10px; }
+  #fallback .close h2{ font-family:var(--mono); font-weight:800; font-size:clamp(22px,2.8vw,30px); line-height:1.2; margin:0 0 14px; }
+  #fallback .close .cl{ font-size:clamp(17px,2vw,20px); line-height:1.55; color:var(--ink); margin:0 0 12px; max-width:68ch; }
+  #fallback .close .cl .who{ font-family:var(--mono); font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:lowercase; color:var(--coral-deep); margin-right:6px; }
+  #fallback .close .hand{ font-family:var(--hand); font-size:clamp(20px,2.4vw,26px); color:var(--coral-deep); font-style:italic; margin-top:16px; }
   #fallback .why{ font-size:12.5px; color:var(--ink-mute); margin-top:40px; font-family:var(--mono); }
 
   #hint{
@@ -420,10 +426,27 @@
     var headFirst = headParts.shift() || 'ACME';
     var headRest = headParts.join(' ') || 'Exposure Hunt';
     var metaHtml = Array.isArray(ti.meta) ? ti.meta.join('<br>') : (ti.meta || '');
-    var rows = (g.findings || []).map(function(fd, i){
+    var findings = g.findings || [];
+    var rows = findings.map(function(fd, i){
       var num = (i + 1 < 10 ? '0' : '') + (i + 1);
       return '<div class="frow"><span class="t">' + num + '</span><span class="n">' + fd.t + '</span><span class="w">' + fd.explanation + '</span></div>';
     }).join('');
+    var closing = null;
+    (g.stages || []).forEach(function(st){ if(st.id === 'closing') closing = st; });
+    var closingHtml = '';
+    if(closing){
+      var lineHtml = (closing.lines || []).map(function(ln){
+        return '<p class="cl"><span class="who">' + ln.who + '</span>' + ln.text + '</p>';
+      }).join('');
+      closingHtml =
+        '<h3>closing</h3>' +
+        '<div class="close">' +
+        (closing.eyebrow ? '<div class="eyebrow">' + closing.eyebrow + '</div>' : '') +
+        '<h2>' + (closing.title || '') + '</h2>' +
+        lineHtml +
+        (closing.hand ? '<div class="hand">' + closing.hand + '</div>' : '') +
+        '</div>';
+    }
     f.innerHTML =
       '<div class="wrap">' +
       '<div class="tchrome">' + (ti.chrome || '~/acme · exposure hunt') + ' · static mode</div>' +
@@ -433,6 +456,7 @@
       '<div class="meta">' + metaHtml + '</div>' +
       '<h3>findings</h3>' +
       '<div id="fallback-findings">' + rows + '</div>' +
+      closingHtml +
       '<div class="why">static mode (' + reason + '). the playable world needs WebGL and local Three.js.</div>' +
       '</div>';
     f.classList.add('on');
