@@ -130,6 +130,8 @@
     opacity:0; animation:bubin .4s ease 1.35s forwards; }
   #card .so .sotag{ display:block; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.22em; color:var(--coral-deep); margin-bottom:4px; }
   #card .so p{ margin:0; font-size:14.5px; font-weight:600; color:var(--ink); line-height:1.5; }
+  #card .hand{ margin-top:14px; font-family:var(--hand); font-size:20px; color:var(--coral-deep); font-style:italic;
+    opacity:0; animation:bubin .4s ease 1.8s forwards; }
   #card.gold{ border-color:#e8b174; box-shadow:0 0 0 2px #e8b174, 0 24px 60px rgba(42,30,21,.22); }
   @keyframes bubin{ to{ opacity:1; transform:none; } }
   @media (prefers-reduced-motion: reduce){
@@ -226,9 +228,9 @@
       <tr><td>mouse drag</td><td>orbit camera · scroll to zoom</td></tr>
       <tr><td><kbd>1</kbd></td><td>title screen (press start)</td></tr>
       <tr><td><kbd>2</kbd></td><td>ACME briefing (plaza)</td></tr>
-      <tr><td><kbd>3</kbd></td><td>the NMAP sweep</td></tr>
-      <tr><td><kbd>4</kbd></td><td>the Burp proxy</td></tr>
-      <tr><td><kbd>5</kbd></td><td>the trust map</td></tr>
+      <tr><td><kbd>3</kbd></td><td>first NMAP finding (rail)</td></tr>
+      <tr><td><kbd>4</kbd></td><td>first Burp finding (rail)</td></tr>
+      <tr><td><kbd>5</kbd></td><td>first threat finding (rail)</td></tr>
       <tr><td><kbd>6</kbd></td><td>the debrief</td></tr>
       <tr><td><kbd>ESC</kbd></td><td>close cards / help, then return to hub</td></tr>
       <tr><td><kbd>R</kbd></td><td>cold reset — restore gems, counter 0, warp hub</td></tr>
@@ -552,6 +554,75 @@ function resolveCollision(px, pz){
   }
 })();
 
+function zonePatch(cx, cz, r, color, opacity){
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(r, 32),
+    new THREE.MeshLambertMaterial({ color, transparent: true, opacity, emissive: color, emissiveIntensity: 0.14 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(cx, 0.03, cz);
+  scene.add(m);
+}
+function serverRack(x, z){
+  const g = new THREE.Group();
+  const metal = matL(0x6a7d8f);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.4, 0.8), metal);
+  box.position.y = 1.2;
+  g.add(box);
+  for(let i = 0; i < 3; i++){
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.05), matL(0x4ad4a8));
+    led.position.set(-0.35, 0.6 + i * 0.5, 0.42);
+    g.add(led);
+  }
+  g.position.set(x, 0, z);
+  addCollider(x, z, 1.0);
+  scene.add(g);
+}
+function glassPortal(x, z, ry){
+  const g = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.2, 0.15), matL(PAL.inkSoft));
+  frame.position.y = 1.6;
+  const glass = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.6, 2.6),
+    new THREE.MeshLambertMaterial({ color: 0xa8d8e8, transparent: true, opacity: 0.42, emissive: 0x88c8d8, emissiveIntensity: 0.28 })
+  );
+  glass.position.set(0, 1.5, 0.09);
+  g.add(frame, glass);
+  g.position.set(x, 0, z);
+  g.rotation.y = ry || 0;
+  scene.add(g);
+}
+function threatPad(x, z, color){
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.22, 3.2), matL(color));
+  pad.position.set(x, 0.11, z);
+  scene.add(pad);
+  return pad;
+}
+
+zonePatch(-16, -2, 14, 0x8aa8c4, 0.32);
+serverRack(-22, -6);
+serverRack(-20, -10);
+zonePatch(-10, -18, 12, 0xd4673a, 0.18);
+glassPortal(-10, -24, 0.2);
+glassPortal(-6, -20, -0.4);
+const threatPads = [
+  threatPad(12, -10, PAL.inkMute),
+  threatPad(24, -4, PAL.coral),
+  threatPad(30, -8, 0x6a9ab8)
+];
+for(let i = 0; i < threatPads.length - 1; i++){
+  const a = threatPads[i].position, b = threatPads[i + 1].position;
+  const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+  const link = new THREE.Mesh(
+    new THREE.BoxGeometry(len, 0.08, 0.35),
+    matL(0xc49a6c)
+  );
+  link.position.set((a.x + b.x) / 2, 0.18, (a.z + b.z) / 2);
+  link.rotation.y = Math.atan2(dx, dz);
+  scene.add(link);
+}
+zonePatch(18, -6, 14, 0xe8b174, 0.26);
+
 function blobShadow(radius){
   const m = new THREE.Mesh(
     new THREE.CircleGeometry(radius, 12),
@@ -595,6 +666,24 @@ const scoutShadow = blobShadow(0.95);
 scene.add(scoutShadow);
 
 const FINDINGS = window.GAME.findings;
+const STAGES = {};
+window.GAME.stages.forEach((s) => { STAGES[s.id] = s; });
+
+const GEM_WORLD = [
+  { x: -5, z: 5 },
+  { x: -12, z: 1 },
+  { x: -19, z: -5 },
+  { x: -15, z: -12 },
+  { x: -11, z: -17 },
+  { x: -6, z: -21 },
+  { x: 6, z: -14 },
+  { x: 16, z: -6 },
+];
+const GEM_COLORS = {
+  nmap: { color: 0x6a9ab8, emissive: 0x4a7a98 },
+  burp: { color: 0xd4673a, emissive: 0xb84f24 },
+  threat: { color: 0xe8b174, emissive: 0xc49a6c },
+};
 
 const collectibles = [];
 {
@@ -611,19 +700,21 @@ const collectibles = [];
   })();
 
   FINDINGS.forEach((F, i) => {
-    const x = 3.5, z = 11.5;
+    const pos = GEM_WORLD[i];
+    const gc = GEM_COLORS[F.stage] || GEM_COLORS.burp;
     const gem = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.85, 0),
-      new THREE.MeshLambertMaterial({ color: PAL.coral, emissive: PAL.coral, emissiveIntensity: 0.45, flatShading: true })
+      new THREE.MeshLambertMaterial({ color: gc.color, emissive: gc.emissive, emissiveIntensity: 0.45, flatShading: true })
     );
-    gem.position.set(x, 1.8, z);
+    gem.position.set(pos.x, 1.8, pos.z);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTx, transparent: true, depthWrite: false, opacity: 0.7 }));
     halo.scale.setScalar(4);
     halo.position.copy(gem.position);
     const sh = blobShadow(0.7);
-    sh.position.set(x, 0.04, z);
+    sh.position.set(pos.x, 0.04, pos.z);
     scene.add(gem, halo, sh);
-    collectibles.push({ gem, halo, sh, F, i, taken: false, popT: 0, baseY: 1.8 });
+    const stageIdx = FINDINGS.filter((f) => f.stage === F.stage).findIndex((f) => f.id === F.id);
+    collectibles.push({ gem, halo, sh, F, i, stageIdx, taken: false, popT: 0, baseY: 1.8 });
   });
 }
 
@@ -634,7 +725,7 @@ function collectGem(c){
   collectedCount++;
   if(counterEl) counterEl.style.display = 'block';
   if(cnumEl) cnumEl.textContent = collectedCount;
-  showCard('gem:' + c.i, gemCardHTML(c.F, c.i), !!c.F.final);
+  showCard('gem:' + c.F.stage + ':' + c.stageIdx, gemCardHTML(c.F, c.i), !!c.F.final);
   say('collected: ' + c.F.t);
 }
 
@@ -666,22 +757,67 @@ const ST = {
   closing: { pos: new THREE.Vector3(18, 0, 14),  key: 6, label: 'the debrief' },
 };
 const ORDER = ['plaza', 'nmap', 'burp', 'threat', 'closing'];
+const STATION_PAD_COLORS = { plaza: PAL.sage, nmap: 0x6a7d8f, burp: PAL.coral, threat: 0xe8b174, closing: PAL.coralDeep };
+ORDER.forEach((id) => {
+  const p = ST[id].pos;
+  const pad = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.4, 2.6, 0.18, 20),
+    new THREE.MeshLambertMaterial({ color: STATION_PAD_COLORS[id], emissive: STATION_PAD_COLORS[id], emissiveIntensity: 0.2 })
+  );
+  pad.position.set(p.x, 0.09, p.z);
+  scene.add(pad);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(2.5, 2.9, 24),
+    new THREE.MeshBasicMaterial({ color: PAL.line, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(p.x, 0.12, p.z);
+  scene.add(ring);
+});
 const visited = new Set();
 
-const STOP_KEYS = [null, 'plaza', 'nmap', 'burp', 'threat', 'closing'];
-const SECTION_STOP = { plaza: 1, nmap: 2, burp: 3, threat: 4, closing: 5 };
+const STOP_KEYS = [
+  null,
+  'plaza',
+  'gem:nmap:0', 'gem:nmap:1', 'gem:nmap:2',
+  'nmap',
+  'gem:burp:0', 'gem:burp:1', 'gem:burp:2',
+  'burp',
+  'gem:threat:0', 'gem:threat:1',
+  'threat',
+  'closing',
+];
+const SECTION_STOP = { plaza: 1, nmap: 2, burp: 6, threat: 10, closing: 13 };
 const tour = { s: 0, v: 0, lock: false, samples: [], cum: [], stopS: new Array(STOP_KEYS.length).fill(0), len: 0 };
 {
   const wp = [], stopWp = [];
-  const pushStop = (v) => { stopWp.push(wp.length); wp.push(v); };
+  const pushStop = (v) => { stopWp.push(wp.length); wp.push(v.clone()); };
   pushStop(ST.plaza.pos.clone());
-  wp.push(new THREE.Vector3(-10, 0, 2));
+  wp.push(new THREE.Vector3(-3, 0, 6));
+  pushStop(new THREE.Vector3(GEM_WORLD[0].x, 0, GEM_WORLD[0].z));
+  wp.push(new THREE.Vector3(-8, 0, 3));
+  pushStop(new THREE.Vector3(GEM_WORLD[1].x, 0, GEM_WORLD[1].z));
+  wp.push(new THREE.Vector3(-15, 0, -2));
+  pushStop(new THREE.Vector3(GEM_WORLD[2].x, 0, GEM_WORLD[2].z));
+  wp.push(new THREE.Vector3(-21, 0, -7));
   pushStop(ST.nmap.pos.clone());
-  wp.push(new THREE.Vector3(-14, 0, -16));
+  wp.push(new THREE.Vector3(-18, 0, -10));
+  pushStop(new THREE.Vector3(GEM_WORLD[3].x, 0, GEM_WORLD[3].z));
+  wp.push(new THREE.Vector3(-13, 0, -15));
+  pushStop(new THREE.Vector3(GEM_WORLD[4].x, 0, GEM_WORLD[4].z));
+  wp.push(new THREE.Vector3(-9, 0, -19));
+  pushStop(new THREE.Vector3(GEM_WORLD[5].x, 0, GEM_WORLD[5].z));
+  wp.push(new THREE.Vector3(-7, 0, -22));
   pushStop(ST.burp.pos.clone());
-  wp.push(new THREE.Vector3(8, 0, -20));
+  wp.push(new THREE.Vector3(-2, 0, -20));
+  wp.push(new THREE.Vector3(2, 0, -17));
+  pushStop(new THREE.Vector3(GEM_WORLD[6].x, 0, GEM_WORLD[6].z));
+  wp.push(new THREE.Vector3(11, 0, -10));
+  pushStop(new THREE.Vector3(GEM_WORLD[7].x, 0, GEM_WORLD[7].z));
+  wp.push(new THREE.Vector3(20, 0, -5));
   pushStop(ST.threat.pos.clone());
-  wp.push(new THREE.Vector3(22, 0, 6));
+  wp.push(new THREE.Vector3(22, 0, 2));
+  wp.push(new THREE.Vector3(20, 0, 8));
   pushStop(ST.closing.pos.clone());
   const curve = new THREE.CatmullRomCurve3(wp, false, 'catmullrom', 0.5);
   const pts = curve.getSpacedPoints(280).map((p) => ({ x: p.x, z: p.z }));
@@ -732,9 +868,24 @@ function anyDriveHeld(){
 
 function arriveStop(k){
   const key = STOP_KEYS[k];
-  if(key) visited.add(key);
-  if(!key) say('hub — hold ↑ or W to walk the route');
-  else say('stop: ' + (ST[key] ? ST[key].label : key));
+  if(!key){ say('hub — hold ↑ or W to walk the route'); return; }
+  if(ST[key]){
+    visited.add(key);
+    showCard(key, stageCardHTML(STAGES[key]));
+    say('stop: ' + ST[key].label);
+    return;
+  }
+  const gemMatch = key.match(/^gem:(nmap|burp|threat):(\d+)$/);
+  if(gemMatch){
+    const stage = gemMatch[1], idx = +gemMatch[2];
+    const c = collectibles.find((g) => g.F.stage === stage && g.stageIdx === idx);
+    if(c){
+      say('finding: ' + c.F.t);
+      if(!c.taken) collectGem(c);
+    }
+    return;
+  }
+  say('stop: ' + key);
 }
 
 function guidedTick(dt){
@@ -792,6 +943,30 @@ function gemCardHTML(F, i){
     <h2>${F.t}</h2>
     <div class="convo">${B('scout', F.m)}${B('analyst', F.c)}</div>
     ${SO(F.so)}`;
+}
+
+function stageCardHTML(S){
+  let html = `<div class="eyebrow">${S.eyebrow}</div><h2>${S.title}</h2><div class="convo">`;
+  S.lines.forEach((l) => { html += B(l.who, l.text); });
+  html += '</div>';
+  if(S.blindSpot) html += `<div class="so"><span class="sotag">blind spot</span><p>${S.blindSpot}</p></div>`;
+  if(S.hand) html += `<div class="hand">${S.hand}</div>`;
+  return html;
+}
+
+let stationNear = null;
+function stationProxTick(){
+  if(!started || titleShown || mode !== 'free') return;
+  let near = null;
+  for(const id of ORDER){
+    if(scout.position.distanceTo(ST[id].pos) < 3.6){ near = id; break; }
+  }
+  if(near && near !== stationNear){
+    visited.add(near);
+    showCard(near, stageCardHTML(STAGES[near]));
+    say('station: ' + ST[near].label);
+  }
+  stationNear = near;
 }
 
 function showCard(owner, html, gold){
@@ -865,6 +1040,7 @@ function resetGame(){
   collectedCount = 0;
   if(cnumEl) cnumEl.textContent = '0';
   visited.clear();
+  stationNear = null;
   for(const c of collectibles){
     c.taken = false;
     c.popT = 0;
@@ -1062,6 +1238,7 @@ function tick(){
   }
 
   if(started && !titleShown) collectTick(dt);
+  if(started && !titleShown) stationProxTick();
   for(const c of collectibles){
     if(c.taken) continue;
     c.gem.rotation.y += dt * 1.6;

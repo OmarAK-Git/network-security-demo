@@ -492,7 +492,7 @@
                   {
                       "id":  "S2-T2",
                       "title":  "Place all gems + stage stops on rail",
-                      "status":  "in_progress",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -527,13 +527,15 @@
                       "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S2-T2/results/verifier-result.md",
+                                       ".workflow/S2-T2/results/code-review-result.md",
+                                       ".workflow/S2-T2/results/implementer-result.md"
                                    ]
                   },
                   {
                       "id":  "S2-T3",
                       "title":  "Fallback page filled from GAME",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -565,7 +567,7 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S2-T3",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 
