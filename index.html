@@ -50,6 +50,7 @@
     --ink:#2a1e15; --ink-soft:#5f4f41; --ink-mute:#a08b73;
     --coral:#d4673a; --coral-deep:#b84f24; --coral-soft:#f2ae8b;
     --sage:#8ba17c; --line:#dcc9a8;
+    --paper-warm:#fcf1dc; --coral-wash:#f8dcc8;
     --mono:ui-monospace, Consolas, "Courier New", monospace;
     --body:system-ui, "Segoe UI", Roboto, sans-serif;
     --hand:Georgia, "Times New Roman", serif;
@@ -100,9 +101,40 @@
   #term .lines{ padding:10px 14px 12px; font-size:12px; line-height:1.75; min-height:44px; color:var(--coral-soft); }
 
   #card{
-    position:fixed; z-index:50; top:50%; right:34px; transform:translateY(-50%);
+    position:fixed; z-index:50; top:50%; right:34px; transform:translateY(-50%) translateX(24px);
     width:min(430px, 36vw); background:var(--paper); border:1px solid var(--line); border-radius:18px;
-    padding:26px 28px; display:none;
+    box-shadow:0 24px 60px rgba(42,30,21,.18); padding:26px 28px 24px;
+    opacity:0; pointer-events:none;
+    transition:opacity .35s ease, transform .35s ease;
+  }
+  #card.on{ opacity:1; pointer-events:auto; transform:translateY(-50%) translateX(0); }
+  #card h2{ font-family:var(--mono); font-weight:800; font-size:26px; line-height:1.2; margin:10px 0 4px; letter-spacing:-0.01em; }
+  #card h2 .cc{ color:var(--coral); }
+  #card .convo{ margin-top:14px; display:flex; flex-direction:column; gap:11px; }
+  #card .bub{ position:relative; max-width:90%; align-self:flex-start; background:var(--paper-warm);
+    border:1.5px solid var(--line); border-radius:14px; padding:10px 14px 12px;
+    opacity:0; transform:translateY(10px) scale(.95); animation:bubin .4s cubic-bezier(.3,1.4,.6,1) forwards; }
+  #card .bub p{ margin:0; font-size:15px; line-height:1.55; color:var(--ink); }
+  #card .bub::after{ content:''; position:absolute; bottom:-7.5px; left:20px; width:12px; height:12px;
+    transform:rotate(45deg); background:var(--paper-warm);
+    border-right:1.5px solid var(--line); border-bottom:1.5px solid var(--line); }
+  #card .bub.analyst{ align-self:flex-end; background:var(--coral-wash); }
+  #card .bub.analyst::after{ left:auto; right:20px; background:var(--coral-wash); }
+  #card .who{ display:inline-block; font-family:var(--mono); font-size:10px; font-weight:700;
+    letter-spacing:.18em; text-transform:lowercase; border-radius:999px; padding:2px 9px; margin-bottom:6px;
+    background:var(--sage); color:var(--paper); }
+  #card .bub.analyst .who{ background:var(--coral); }
+  #card .convo .bub:nth-child(1){ animation-delay:.1s; }
+  #card .convo .bub:nth-child(2){ animation-delay:.7s; }
+  #card .so{ margin-top:13px; background:var(--coral-wash); border-radius:12px; padding:11px 14px;
+    opacity:0; animation:bubin .4s ease 1.35s forwards; }
+  #card .so .sotag{ display:block; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.22em; color:var(--coral-deep); margin-bottom:4px; }
+  #card .so p{ margin:0; font-size:14.5px; font-weight:600; color:var(--ink); line-height:1.5; }
+  #card.gold{ border-color:#e8b174; box-shadow:0 0 0 2px #e8b174, 0 24px 60px rgba(42,30,21,.22); }
+  @keyframes bubin{ to{ opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce){
+    #card .bub, #card .so{ animation:none; opacity:1; transform:none; }
+    #card{ transition:none; }
   }
 
   #help{
@@ -412,6 +444,75 @@ scene.add(scout);
 const scoutShadow = blobShadow(0.95);
 scene.add(scoutShadow);
 
+const FINDINGS = [{
+  id: 'nmap-what-it-does',
+  stage: 'nmap',
+  t: 'NMAP draws the real map',
+  m: 'From outside, I do not need your diagrams. I scan for live hosts, open ports, and the services behind them.',
+  c: 'For ACME mid-migration, that picture matters more than the outdated inventory. Run internal scans regularly, and authorized scans of public-facing assets, then diff against what should be running.',
+  so: 'Treat NMAP as the ground truth check whenever Azure or AWS footprints change.',
+  final: false
+}];
+
+const collectibles = [];
+{
+  const haloTx = (() => {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    const g = cv.getContext('2d');
+    const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(212,103,58,.85)');
+    gr.addColorStop(1, 'rgba(212,103,58,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(cv);
+  })();
+
+  FINDINGS.forEach((F, i) => {
+    const x = 3.5, z = 11.5;
+    const gem = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.85, 0),
+      new THREE.MeshLambertMaterial({ color: PAL.coral, emissive: PAL.coral, emissiveIntensity: 0.45, flatShading: true })
+    );
+    gem.position.set(x, 1.8, z);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTx, transparent: true, depthWrite: false, opacity: 0.7 }));
+    halo.scale.setScalar(4);
+    halo.position.copy(gem.position);
+    const sh = blobShadow(0.7);
+    sh.position.set(x, 0.04, z);
+    scene.add(gem, halo, sh);
+    collectibles.push({ gem, halo, sh, F, i, taken: false, popT: 0, baseY: 1.8 });
+  });
+}
+
+function collectGem(c){
+  if(c.taken) return;
+  c.taken = true;
+  c.popT = 1;
+  collectedCount++;
+  if(counterEl) counterEl.style.display = 'block';
+  if(cnumEl) cnumEl.textContent = collectedCount;
+  showCard('gem:' + c.i, gemCardHTML(c.F, c.i), !!c.F.final);
+  say('collected: ' + c.F.t);
+}
+
+function collectTick(dt){
+  for(const c of collectibles){
+    if(c.taken){
+      if(c.popT > 0){
+        c.popT -= dt * 2.2;
+        const s = 1 + (1 - c.popT) * 1.6;
+        c.gem.scale.setScalar(Math.max(0.001, c.popT < 0.5 ? c.popT * 2 * s : s));
+        c.halo.material.opacity = Math.max(0, c.popT);
+        if(c.popT <= 0){ c.gem.visible = false; c.halo.visible = false; c.sh.visible = false; }
+      }
+      continue;
+    }
+    const d = scout.position.distanceTo(c.gem.position);
+    if(d < 2.6) collectGem(c);
+  }
+}
+
 const player = { yaw: 0, speed: 11, popT: 0, vy: 0, jy: 0, landT: 0 };
 
 const HUB = new THREE.Vector3(0, 0, 8);
@@ -527,21 +628,44 @@ function guidedTick(dt){
 const titleEl = document.getElementById('title');
 const helpEl = document.getElementById('help');
 const cardEl = document.getElementById('card');
+const cardBody = document.getElementById('cardbody');
 const hintEl = document.getElementById('hint');
 const termEl = document.getElementById('term');
 const tlinesEl = document.getElementById('tlines');
+const counterEl = document.getElementById('counter');
+const cnumEl = document.getElementById('cnum');
 let started = false;
 let titleShown = true;
 let cardOwner = null;
+let collectedCount = 0;
+const TOTAL_FINDINGS = 8;
+
+const B = (who, text) => `<div class="bub ${who}"><span class="who">${who}</span><p>${text}</p></div>`;
+const SO = (text) => `<div class="so"><span class="sotag">so you can</span><p>${text}</p></div>`;
+
+function gemCardHTML(F, i){
+  return `<div class="eyebrow">finding ${i + 1} of ${TOTAL_FINDINGS}</div>
+    <h2>${F.t}</h2>
+    <div class="convo">${B('scout', F.m)}${B('analyst', F.c)}</div>
+    ${SO(F.so)}`;
+}
+
+function showCard(owner, html, gold){
+  cardOwner = owner;
+  if(cardBody) cardBody.innerHTML = html;
+  if(cardEl){
+    cardEl.classList.toggle('gold', !!gold);
+    cardEl.classList.add('on');
+  }
+}
+function hideCard(){
+  cardOwner = null;
+  if(cardEl) cardEl.classList.remove('on', 'gold');
+}
 let mode = 'guided';
 let camYaw = 0, camPitch = 0.48, camDist = 13;
 let dragging = false, lastDragT = -10, dragLX = 0, dragLY = 0;
 const warpRings = [];
-
-function hideCard(){
-  cardOwner = null;
-  if(cardEl) cardEl.style.display = 'none';
-}
 function showTitle(){
   titleShown = true;
   titleEl.classList.remove('hidden');
@@ -629,6 +753,7 @@ function startGame(){
   titleEl.classList.add('hidden');
   if(termEl) termEl.style.display = 'block';
   if(hintEl) hintEl.style.display = 'block';
+  if(counterEl) counterEl.style.display = 'block';
   say(mode === 'guided' ? 'hold ↑ or W to walk the route' : 'free roam — WASD / arrows');
 }
 titleEl.addEventListener('click', startGame);
@@ -767,6 +892,15 @@ function tick(){
     ring.scale.setScalar(1 + ring.userData.t * 2.8);
     ring.material.opacity = Math.max(0, 0.9 - ring.userData.t * 1.4);
     if(ring.userData.t > 0.65){ scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); warpRings.splice(i, 1); }
+  }
+
+  if(started && !titleShown) collectTick(dt);
+  for(const c of collectibles){
+    if(c.taken) continue;
+    c.gem.rotation.y += dt * 1.6;
+    c.gem.rotation.x += dt * 0.5;
+    c.gem.position.y = c.baseY + Math.sin(clockT * 2 + c.i) * (0.3 * bobAmp);
+    c.halo.position.copy(c.gem.position);
   }
 
   if(titleShown){

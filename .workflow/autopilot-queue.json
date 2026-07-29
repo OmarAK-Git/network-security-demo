@@ -312,7 +312,7 @@
                   {
                       "id":  "S1-T4",
                       "title":  "Card system + one gem collectible",
-                      "status":  "in_progress",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -347,13 +347,15 @@
                       "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S1-T4/results/verifier-result.md",
+                                       ".workflow/S1-T4/results/code-review-result.md",
+                                       ".workflow/S1-T4/results/implementer-result.md"
                                    ]
                   },
                   {
                       "id":  "S1-T5",
                       "title":  "Reset key R",
-                      "status":  "pending",
+                      "status":  "in_progress",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -385,7 +387,7 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S1-T5",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
 
