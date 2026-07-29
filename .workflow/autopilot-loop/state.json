@@ -5,20 +5,23 @@
                                    ],
                        "evidence":  [
                                         ".workflow/S0-T1/results/verifier-result.md",
-                                        ".workflow/S0-T2/results/verifier-result.md"
+                                        ".workflow/S0-T2/results/verifier-result.md",
+                                        ".workflow/S0-GE/results/verifier-result.md"
                                     ],
-                       "updated_at":  "2026-07-29T13:09:05-04:00",
+                       "updated_at":  "2026-07-29T13:13:37-04:00",
                        "stop_reason":  null,
-                       "next_runnable":  "S0-GE",
+                       "next_runnable":  "S1-T1",
                        "flags":  [
-                                     "draining"
+                                     "draining",
+                                     "sprint-0-complete"
                                  ],
                        "human_needed":  [
 
                                         ],
                        "completed_this_run":  [
                                                   "S0-T1",
-                                                  "S0-T2"
+                                                  "S0-T2",
+                                                  "S0-GE"
                                               ],
                        "status":  "idle",
                        "item_id":  null

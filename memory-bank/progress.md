@@ -1,4 +1,4 @@
-﻿# Progress
+# Progress
 
 ## Initialization
 
@@ -6,8 +6,8 @@
 
 ## Game implementation
 
-- Sprint 0: `S0-T1` done; `S0-T2` done; `S0-GE` next.
-- Sprint 1–3: not started.
+- Sprint 0: `S0-T1` done; `S0-T2` done; `S0-GE` **PASS** (Opus); S1-T1 next.
+- Sprint 1�3: not started.
 - Current ship status: **not shippable**; offline shell + fallback skeleton exist, game loop incomplete.
 
 ## Evidence
@@ -18,3 +18,4 @@
 ## Next milestone
 
 Run `S0-GE` (in-session Opus gate). Must-ship complete only after `S2-GE`.
+

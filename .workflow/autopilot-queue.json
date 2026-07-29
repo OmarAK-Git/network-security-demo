@@ -21,7 +21,7 @@
                      "verification_agent":  "skeptic-verifier",
                      "test_runner_agent":  "test-runner",
                      "test_runner_policy":  "gates_and_major_sections",
-                     "active_sprint":  "sprint-0"
+                     "active_sprint":  "sprint-1"
                  },
     "status_values":  [
                           "pending",
@@ -134,7 +134,7 @@
                   {
                       "id":  "S0-GE",
                       "title":  "Gate: offline shell",
-                      "status":  "pending",
+                      "status":  "done",
                       "tier":  "T3",
                       "type":  "phase_exit",
                       "priority":  "must",
@@ -171,10 +171,11 @@
                       "verification_agent":  "skeptic-verifier",
                       "run_mode":  "in_session_opus",
                       "run_dir":  ".workflow/S0-GE",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S0-GE/results/verifier-result.md",
+                                       ".workflow/S0-GE/results/test-runner-result.md"
                                    ]
                   },
                   {
