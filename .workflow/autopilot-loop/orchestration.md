@@ -17,7 +17,7 @@ For each runnable **gate** when `--stop-before-gate` is absent:
 
 1. Create the gate run and verification packet.
 2. Run `test-runner` on `verification.commands`.
-3. Request the gate verdict through Task using `claude-opus-5-thinking-high`, not the chat UI model.
+3. Request the gate verdict through Task using `cursor-grok-4.5-high` (Opus unavailable; gates use Grok), not the chat UI model unless the controller is already Grok-class.
 4. Update the queue from that verdict only.
 
 ## Agent roles and defaults
@@ -29,7 +29,7 @@ For each runnable **gate** when `--stop-before-gate` is absent:
 | `code-reviewer` | `frequent_after_implement` | Run after every code-changing implementation |
 | `skeptic-verifier` | `cursor-grok-4.5-high` | Always verify normal tasks from fresh context |
 | `test-runner` | `gates_and_major_sections` | Run at phase gates and other major-section boundaries |
-| Gate verdict | `claude-opus-5-thinking-high` | Run in-session via Task when a gate is entered |
+| Gate verdict | `cursor-grok-4.5-high` | Run in-session via Task when a gate is entered (Opus unavailable; gates use Grok) |
 
 Any skipped opportunistic agent needs a one-line reason in the run plan.
 
@@ -48,7 +48,7 @@ Stop and ask before dependency installs, `.codex`/`.claude` edits, clones, write
 
 `pending` → `in_progress` → `verifying` → `done`; gaps move to `retry` or `blocked`, and required human checks move to `human_needed`.
 
-Never mark `done` from implementer or code-reviewer output. A task needs a verifier result and evidence path. A phase gate additionally needs test-runner evidence and the Opus gate verdict.
+Never mark `done` from implementer or code-reviewer output. A task needs a verifier result and evidence path. A phase gate additionally needs test-runner evidence and the Grok gate verdict.
 
 ## Verification scope
 

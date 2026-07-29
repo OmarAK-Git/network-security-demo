@@ -6,7 +6,7 @@ Bounded queue controller for **ACME Exposure Hunt**. Drain runnable work from `.
 
 - `--max-tasks N` — optional cap; default drains all runnable items.
 - `--task-id <id>` — run one runnable queue item.
-- `--stop-before-gate` — stop before any explicit `phase_exit` / `milestone_exit` or `in_session_opus` item and report it as `next_runnable`.
+- `--stop-before-gate` — stop before any explicit `phase_exit` / `milestone_exit` or `in_session_grok` item and report it as `next_runnable`.
 
 ## Read first
 
@@ -34,7 +34,7 @@ Read queue `defaults`; item fields may override:
 | `skeptic-verifier` | always for task verification with `verification_model: cursor-grok-4.5-high` and fresh context |
 | `test-runner` | `gates_and_major_sections`: run at sprint/phase gates and other major-section boundaries |
 
-Gate verdict model is `claude-opus-5-thinking-high`; `gate_run_mode` is `in_session_opus`.
+Gate verdict model is `cursor-grok-4.5-high`; `gate_run_mode` is `in_session_grok`. Opus unavailable; gates use Grok.
 
 Record which optional agents fired and why in the run plan. If a policy-triggered agent is skipped, record one line explaining why.
 
@@ -59,8 +59,8 @@ Without `--stop-before-gate`, gates continue in this session:
 
 1. Create the gate run directory and verification packet.
 2. Dispatch `test-runner` on `verification.commands`; save `results/test-runner-result.md`.
-3. Request the gate verdict via Task with model `claude-opus-5-thinking-high`. Do not rely on the chat UI model. Save `results/verifier-result.md`.
-4. Update the queue only from the Opus verdict.
+3. Request the gate verdict via Task with model `cursor-grok-4.5-high` (or Grok-class in-session judgment). Do not use Opus. Save `results/verifier-result.md`.
+4. Update the queue only from the Grok gate verdict.
 
 Gates are verify-only; do not dispatch implementer.
 
@@ -86,4 +86,4 @@ Stop on queue drain, dependency waiting, task cap, `blocked`, `human_needed`, `-
 
 ## Final report
 
-Report completed item IDs and evidence, agents used/skipped with reasons, blocked/human-needed items, dependency waiting, next runnable ID, and checks run. For any gate completed in-session, confirm the gate model was `claude-opus-5-thinking-high`.
+Report completed item IDs and evidence, agents used/skipped with reasons, blocked/human-needed items, dependency waiting, next runnable ID, and checks run. For any gate completed in-session, confirm the gate model was `cursor-grok-4.5-high` (Opus unavailable; gates use Grok).

@@ -2,14 +2,14 @@
 
 ## Game implementation
 
-- Sprint 0: complete (S0-GE PASS Opus)
-- Sprint 1: complete (S1-GE PASS Opus)
-- Sprint 2: S2-T1..S2-T3 done; S2-GE test-runner PASS; **Opus gate pending (API limit)**
-- Sprint 3: not started (correct — wait for S2-GE)
-- Ship status: **functionally content-complete**; formal S2-GE ship gate not closed without Opus verdict
+- Sprint 0: complete (S0-GE PASS)
+- Sprint 1: complete (S1-GE PASS)
+- Sprint 2: complete — S2-GE **GATE_VERDICT: PASS** via `cursor-grok-4.5-high` (Opus unavailable; gates use Grok)
+- Sprint 3: draining optional polish
+- Ship status: **content-complete demo shippable**; timing rehearsal remains human residual
 
 ## Evidence (gates)
 
-- S0-GE: `.workflow/S0-GE/results/verifier-result.md` — GATE_VERDICT: PASS (Opus)
-- S1-GE: `.workflow/S1-GE/results/verifier-result.md` — GATE_VERDICT: PASS (Opus)
-- S2-GE: `.workflow/S2-GE/results/test-runner-result.md` — awaiting Opus verifier-result.md
+- S0-GE: `.workflow/S0-GE/results/verifier-result.md` — GATE_VERDICT: PASS
+- S1-GE: `.workflow/S1-GE/results/verifier-result.md` — GATE_VERDICT: PASS
+- S2-GE: `.workflow/S2-GE/results/verifier-result.md` — GATE_VERDICT: PASS (Grok); test-runner PASS

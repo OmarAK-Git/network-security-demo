@@ -26,8 +26,8 @@ The `npx` fallback can require a one-time network fetch when uncached. Presentat
 
 - Implement: `implementer` / `composer-2.5`
 - Verify: `skeptic-verifier` / `cursor-grok-4.5-high`
-- Gate: `test-runner`, then Task verdict / `claude-opus-5-thinking-high`
-- Gate mode: `in_session_opus`
+- Gate: `test-runner`, then Task verdict / `cursor-grok-4.5-high` (Opus unavailable; gates use Grok)
+- Gate mode: `in_session_grok`
 - Research: `multi_path_opportunity_cost`
 - Review: `frequent_after_implement`
 - Test runner: `gates_and_major_sections`

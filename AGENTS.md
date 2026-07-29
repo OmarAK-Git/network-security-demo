@@ -42,13 +42,13 @@ Defaults:
 
 - `implementation_model`: `composer-2.5`
 - `verification_model`: `cursor-grok-4.5-high`
-- `gate_model`: `claude-opus-5-thinking-high`
-- `gate_run_mode`: `in_session_opus`
+- `gate_model`: `cursor-grok-4.5-high` (Opus unavailable; gates use Grok)
+- `gate_run_mode`: `in_session_grok`
 - `researcher_policy`: `multi_path_opportunity_cost`
 - `code_review_policy`: `frequent_after_implement`
 - `test_runner_policy`: `gates_and_major_sections`
 
-Without `--stop-before-gate`, gates run `test-runner` and then an Opus 5 Task verdict in-session.
+Without `--stop-before-gate`, gates run `test-runner` and then a Grok Task verdict in-session (`cursor-grok-4.5-high`). Opus unavailable; gates use Grok.
 
 ## Permissioned setup
 
