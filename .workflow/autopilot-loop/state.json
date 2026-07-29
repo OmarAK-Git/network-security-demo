@@ -4,12 +4,11 @@
 
                                    ],
                        "evidence":  [
-                                        ".workflow/S0-GE/results/verifier-result.md",
-                                        ".workflow/S1-T1/results/verifier-result.md"
+                                        ".workflow/S1-T2/results/verifier-result.md"
                                     ],
-                       "updated_at":  "2026-07-29T13:16:54-04:00",
+                       "updated_at":  "2026-07-29T13:31:30-04:00",
                        "stop_reason":  null,
-                       "next_runnable":  "S1-T2",
+                       "next_runnable":  "S1-T3",
                        "flags":  [
                                      "draining"
                                  ],
@@ -20,10 +19,11 @@
                                                   "S0-T1",
                                                   "S0-T2",
                                                   "S0-GE",
-                                                  "S1-T1"
+                                                  "S1-T1",
+                                                  "S1-T2"
                                               ],
                        "status":  "in_progress",
-                       "item_id":  "S1-T2"
+                       "item_id":  "S1-T3"
                    },
     "queue_path":  ".workflow/autopilot-queue.json",
     "goal":  "Bounded GSD autopilot loop for ACME Exposure Hunt."

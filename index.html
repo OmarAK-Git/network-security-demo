@@ -133,6 +133,13 @@
   #fallback .frow .n{ font-weight:600; min-width:150px; flex:1; }
   #fallback .frow .w{ color:var(--ink-soft); flex:2; }
   #fallback .why{ font-size:12.5px; color:var(--ink-mute); margin-top:40px; font-family:var(--mono); }
+
+  #hint{
+    bottom:56px; right:20px; font-family:var(--mono); font-size:11.5px; color:var(--ink-soft);
+    background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:8px 14px;
+    display:none;
+  }
+  #hint kbd{ font-family:var(--mono); background:var(--cream-deep); border-radius:5px; padding:1px 5px; font-size:10.5px; }
 </style>
 
 <script type="importmap">
@@ -158,6 +165,7 @@
 </div>
 
 <div class="hud" id="counter">findings <span class="n" id="cnum">0</span>/8</div>
+<div class="hud" id="hint">mode · <b>guided tour</b> · hold <kbd>↑</kbd></div>
 
 <div id="term">
   <div class="bar"><i class="r"></i><i class="y"></i><i class="g"></i><span>~/acme-exposure-hunt</span></div>
@@ -230,6 +238,8 @@
 <script type="module">
 import * as THREE from 'three';
 
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function webglOK(){
   try{
     const c = document.createElement('canvas');
@@ -237,48 +247,435 @@ function webglOK(){
   }catch(e){ return false; }
 }
 if(!webglOK()){ window.showFallback('WebGL unavailable'); throw new Error('no webgl'); }
-
 window.__worldBooted = true;
+
+const PAL = {
+  cream:'#f5ecd9', creamDeep:'#ead9bb', paper:'#fff9ec',
+  ink:'#2a1e15', inkSoft:'#5f4f41', inkMute:'#a08b73',
+  coral:'#d4673a', coralDeep:'#b84f24', coralSoft:'#f2ae8b',
+  sage:'#8ba17c', line:'#dcc9a8'
+};
 
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setClearColor(0xf5ecd9);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xf5ecd9, 40, 120);
-
 const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
-camera.position.set(0, 8, 18);
-camera.lookAt(0, 0, 0);
+camera.position.set(0, 14, 22);
 
-const hemi = new THREE.HemisphereLight(0xfff0e0, 0x8ba17c, 0.9);
+scene.fog = new THREE.Fog(new THREE.Color(PAL.creamDeep), 50, 180);
+
+const hemi = new THREE.HemisphereLight(0xfff6e3, 0xd9c39d, 0.95);
 scene.add(hemi);
-
-const sun = new THREE.DirectionalLight(0xffe9c8, 0.6);
-sun.position.set(30, 50, 20);
+const sun = new THREE.DirectionalLight(0xffe9c8, 1.0);
+sun.position.set(40, 60, 25);
 scene.add(sun);
 
+const srgb = (hex) => new THREE.Color(hex).convertLinearToSRGB();
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(280, 20, 12),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: {
+      top: { value: srgb('#fdf5e4') },
+      bottom: { value: srgb('#ead9bb') }
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 bottom; void main(){ float h=normalize(vP).y*0.5+0.5; float t=smoothstep(0.42,0.8,h); gl_FragColor=vec4(mix(bottom,top,t),1.0); }'
+  })
+);
+scene.add(sky);
+
+const WORLD_R = 70;
+function matL(color){ return new THREE.MeshLambertMaterial({ color }); }
+
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(80, 80),
-  new THREE.MeshStandardMaterial({ color: 0xead9bb, roughness: 0.95 })
+  new THREE.CircleGeometry(WORLD_R, 48),
+  new THREE.MeshLambertMaterial({ color: PAL.creamDeep, emissive: PAL.creamDeep, emissiveIntensity: 0.28 })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-const marker = new THREE.Mesh(
-  new THREE.BoxGeometry(2, 2, 2),
-  new THREE.MeshStandardMaterial({ color: 0xd4673a })
+const rim = new THREE.Mesh(
+  new THREE.RingGeometry(WORLD_R - 2, WORLD_R, 48),
+  new THREE.MeshBasicMaterial({ color: PAL.line, transparent: true, opacity: 0.75 })
 );
-marker.position.y = 1;
-scene.add(marker);
+rim.rotation.x = -Math.PI / 2;
+rim.position.y = 0.02;
+scene.add(rim);
+
+const colliders = [];
+const PLAYER_R = 0.85;
+function addCollider(x, z, r){ colliders.push({ x, z, r }); }
+function resolveCollision(px, pz){
+  for(let iter = 0; iter < 2; iter++){
+    for(const c of colliders){
+      const min = c.r + PLAYER_R;
+      const dx = px - c.x, dz = pz - c.z;
+      const d2 = dx * dx + dz * dz;
+      if(d2 < min * min){
+        const d = Math.sqrt(d2) || 1e-4;
+        px = c.x + dx / d * min;
+        pz = c.z + dz / d * min;
+      }
+    }
+  }
+  return [px, pz];
+}
+
+// light scatter for free-roam collision feel
+(function scatter(){
+  const rand = (() => { let s = 17; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
+  for(let i = 0; i < 10; i++){
+    const a = rand() * Math.PI * 2, r = 14 + rand() * 40;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if(Math.hypot(x, z) < 8) continue;
+    const g = new THREE.Group();
+    const s = 0.7 + rand() * 0.6;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25 * s, 0.32 * s, 1.4 * s, 6), matL(PAL.inkSoft));
+    trunk.position.y = 0.7 * s;
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(1.5 * s, 2.2 * s, 6), matL(PAL.sage));
+    crown.position.y = 2.2 * s;
+    g.add(trunk, crown);
+    g.position.set(x, 0, z);
+    addCollider(x, z, 1.0 * s);
+    scene.add(g);
+  }
+})();
+
+function blobShadow(radius){
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(radius, 12),
+    new THREE.MeshBasicMaterial({ color: PAL.ink, transparent: true, opacity: 0.14 })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.04;
+  return m;
+}
+
+function buildScout(){
+  const g = new THREE.Group();
+  const bodyM = new THREE.MeshLambertMaterial({ color: PAL.sage, emissive: PAL.sage, emissiveIntensity: 0.18 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.1), bodyM);
+  body.position.y = 1.1;
+  g.add(body);
+  const tuft = new THREE.BoxGeometry(0.4, 0.48, 0.4);
+  [[0, 0.9, 0], [-0.58, 0.75, 0], [0.58, 0.75, 0]].forEach((p) => {
+    const t = new THREE.Mesh(tuft, bodyM);
+    t.position.set(p[0], 1.1 + p[1], p[2]);
+    g.add(t);
+  });
+  const eyeM = matL(PAL.ink);
+  [-0.32, 0.32].forEach((x) => {
+    const e = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.28, 0.08), eyeM);
+    e.position.set(x, 1.28, 0.58);
+    g.add(e);
+  });
+  [-0.4, 0.4].forEach((x) => {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.32, 0.55), matL(PAL.coralDeep));
+    f.position.set(x, 0.17, 0.04);
+    g.add(f);
+  });
+  return g;
+}
+
+const scout = buildScout();
+scout.position.set(0, 0, 8);
+scene.add(scout);
+const scoutShadow = blobShadow(0.95);
+scene.add(scoutShadow);
+
+const player = { yaw: 0, speed: 11, popT: 0, vy: 0, jy: 0, landT: 0 };
+
+// stub guided rail — short plaza loop (full ST/ORDER in S1-T3)
+const STOP_KEYS = [null, 'plaza', 'nmap', 'closing'];
+const STOP_LABELS = { plaza: 'ACME plaza', nmap: 'NMAP zone (stub)', closing: 'closing pad (stub)' };
+const tour = { s: 0, v: 0, lock: false, samples: [], cum: [], stopS: new Array(STOP_KEYS.length).fill(0), len: 0 };
+{
+  const wp = [], stopWp = [];
+  const pushStop = (v) => { stopWp.push(wp.length); wp.push(v); };
+  pushStop(new THREE.Vector3(0, 0, 8));
+  wp.push(new THREE.Vector3(-10, 0, 2));
+  pushStop(new THREE.Vector3(-22, 0, -8));
+  wp.push(new THREE.Vector3(-8, 0, -22));
+  pushStop(new THREE.Vector3(12, 0, -18));
+  wp.push(new THREE.Vector3(24, 0, -4));
+  pushStop(new THREE.Vector3(18, 0, 14));
+  const curve = new THREE.CatmullRomCurve3(wp, false, 'catmullrom', 0.5);
+  const pts = curve.getSpacedPoints(280).map((p) => ({ x: p.x, z: p.z }));
+  for(let iter = 0; iter < 2; iter++){
+    for(const p of pts){
+      for(const c of colliders){
+        const min = c.r + 1.1;
+        const dx = p.x - c.x, dz = p.z - c.z;
+        const d = Math.hypot(dx, dz);
+        if(d < min && d > 1e-4){ p.x = c.x + dx / d * min; p.z = c.z + dz / d * min; }
+      }
+    }
+  }
+  tour.samples = pts;
+  tour.cum = [0];
+  for(let i = 1; i < pts.length; i++){
+    tour.cum.push(tour.cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z));
+  }
+  tour.len = tour.cum[tour.cum.length - 1];
+  stopWp.forEach((wi, k) => {
+    const w = wp[wi];
+    let best = 0, bd = Infinity;
+    pts.forEach((p, i) => {
+      const d = (p.x - w.x) ** 2 + (p.z - w.z) ** 2;
+      if(d < bd){ bd = d; best = i; }
+    });
+    tour.stopS[k] = tour.cum[best];
+  });
+  tour.stopS[0] = 0;
+  tour.stopS[tour.stopS.length - 1] = tour.len;
+}
+
+function tourPos(s){
+  s = Math.max(0, Math.min(tour.len, s));
+  const cum = tour.cum;
+  let lo = 0, hi = cum.length - 1;
+  while(lo < hi - 1){ const mid = (lo + hi) >> 1; if(cum[mid] <= s) lo = mid; else hi = mid; }
+  const t = (s - cum[lo]) / Math.max(1e-6, cum[hi] - cum[lo]);
+  const a = tour.samples[lo], b = tour.samples[hi];
+  return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+}
+
+const keys = {};
+function anyDriveHeld(){
+  return !!(keys.arrowup || keys.arrowright || keys.arrowdown || keys.arrowleft ||
+            keys.w || keys.a || keys.s || keys.d);
+}
+
+function arriveStop(k){
+  const key = STOP_KEYS[k];
+  if(!key) say('hub — hold ↑ or W to walk the stub rail');
+  else say('stop: ' + (STOP_LABELS[key] || key));
+}
+
+function guidedTick(dt){
+  const fwd = keys.arrowup || keys.arrowright || keys.w || keys.d;
+  const back = keys.arrowdown || keys.arrowleft || keys.s || keys.a;
+  let dir = 0;
+  if(!tour.lock){ if(fwd) dir = 1; else if(back) dir = -1; }
+  if(dir === 0){ tour.v = 0; return { mvx: 0, mvz: 0, moving: false }; }
+  tour.v = Math.min(1, tour.v + dt / 0.3);
+  let target = dir > 0 ? tour.len : 0;
+  if(dir > 0){ for(const st of tour.stopS){ if(st > tour.s + 1e-4){ target = st; break; } } }
+  else{ for(let i = tour.stopS.length - 1; i >= 0; i--){ if(tour.stopS[i] < tour.s - 1e-4){ target = tour.stopS[i]; break; } } }
+  const ease = Math.min(1, Math.abs(target - tour.s) / 5 + 0.18);
+  let ns = tour.s + dir * 9.5 * tour.v * ease * dt;
+  let arrivedAt = -1;
+  if((dir > 0 && ns >= target - 1e-3) || (dir < 0 && ns <= target + 1e-3)){
+    ns = target;
+    tour.v = 0;
+    tour.lock = anyDriveHeld();
+    arrivedAt = tour.stopS.findIndex((st) => Math.abs(st - target) < 0.02);
+  }
+  const before = { x: scout.position.x, z: scout.position.z };
+  const p = tourPos(ns);
+  tour.s = ns;
+  scout.position.x = p.x;
+  scout.position.z = p.z;
+  if(arrivedAt >= 0) arriveStop(arrivedAt);
+  const q = tourPos(ns + dir * 0.9);
+  let tx = q.x - p.x, tz = q.z - p.z;
+  if(Math.abs(tx) + Math.abs(tz) < 1e-4){ tx = p.x - before.x; tz = p.z - before.z; }
+  const tl = Math.hypot(tx, tz) || 1;
+  return { mvx: tx / tl, mvz: tz / tl, moving: Math.hypot(p.x - before.x, p.z - before.z) > 0.001 };
+}
+
+const titleEl = document.getElementById('title');
+const hintEl = document.getElementById('hint');
+const termEl = document.getElementById('term');
+const tlinesEl = document.getElementById('tlines');
+let started = false;
+let titleShown = true;
+let mode = 'guided';
+let camYaw = 0, camPitch = 0.48, camDist = 13;
+let dragging = false, lastDragT = -10, dragLX = 0, dragLY = 0;
+
+function say(msg){
+  if(!tlinesEl) return;
+  tlinesEl.textContent = msg;
+}
+function updateModeUI(){
+  if(!hintEl) return;
+  hintEl.innerHTML = mode === 'guided'
+    ? 'mode · <b>guided tour</b> · hold <kbd>↑</kbd> or <kbd>W</kbd>'
+    : 'mode · <b>free roam</b> · WASD / arrows · <kbd>G</kbd> guided';
+}
+function setMode(m, quiet){
+  mode = m;
+  if(m === 'guided'){
+    let best = 0, bd = Infinity;
+    tour.samples.forEach((p, i) => {
+      const d = (p.x - scout.position.x) ** 2 + (p.z - scout.position.z) ** 2;
+      if(d < bd){ bd = d; best = i; }
+    });
+    tour.s = tour.cum[best];
+    tour.v = 0;
+    tour.lock = anyDriveHeld();
+    const p = tourPos(tour.s);
+    scout.position.x = p.x;
+    scout.position.z = p.z;
+  }
+  updateModeUI();
+  if(!quiet) say('mode: ' + (m === 'guided' ? 'guided tour — hold ↑ to travel' : 'free roam — WASD to wander'));
+}
+updateModeUI();
+
+function startGame(){
+  if(started){ titleEl.classList.add('hidden'); titleShown = false; return; }
+  started = true;
+  titleShown = false;
+  titleEl.classList.add('hidden');
+  if(termEl) termEl.style.display = 'block';
+  if(hintEl) hintEl.style.display = 'block';
+  say(mode === 'guided' ? 'hold ↑ or W to walk the stub rail' : 'free roam — WASD / arrows');
+}
+titleEl.addEventListener('click', startGame);
+
+window.addEventListener('keydown', (e) => {
+  const k = e.key;
+  if(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
+  if(k === ' ' || k === 'Enter'){
+    if(titleShown){ startGame(); return; }
+    if(k === ' ' && started && player.jy <= 0.001){ player.vy = 8; return; }
+  }
+  if(k === 'g' || k === 'G'){ setMode(mode === 'guided' ? 'free' : 'guided'); return; }
+  if(k === 'h' || k === 'H'){
+    const helpEl = document.getElementById('help');
+    if(helpEl) helpEl.classList.toggle('on');
+    return;
+  }
+  keys[k.toLowerCase()] = true;
+});
+window.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+  if(!anyDriveHeld()) tour.lock = false;
+});
+window.addEventListener('blur', () => {
+  for(const key in keys) keys[key] = false;
+  tour.lock = false;
+});
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  dragging = true;
+  lastDragT = clockT;
+  dragLX = e.clientX;
+  dragLY = e.clientY;
+  renderer.domElement.setPointerCapture(e.pointerId);
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if(!dragging) return;
+  lastDragT = clockT;
+  const dx = e.clientX - dragLX, dy = e.clientY - dragLY;
+  dragLX = e.clientX;
+  dragLY = e.clientY;
+  camYaw -= dx * 0.005;
+  camPitch = Math.max(0.15, Math.min(1.1, camPitch + dy * 0.004));
+});
+renderer.domElement.addEventListener('pointerup', () => { dragging = false; });
+renderer.domElement.addEventListener('pointercancel', () => { dragging = false; });
+renderer.domElement.addEventListener('wheel', (e) => {
+  camDist = Math.max(7, Math.min(20, camDist + e.deltaY * 0.01));
+}, { passive: true });
+
+const clock = new THREE.Clock();
+let clockT = 0;
+
+function shortestLerpAngle(a, b, t){
+  let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+  return a + d * t;
+}
 
 function tick(){
-  marker.rotation.y += 0.005;
-  renderer.render(scene, camera);
   requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  clockT += dt;
+  const bobAmp = RM ? 0.3 : 1;
+
+  let mvx = 0, mvz = 0, moving = false;
+  if(started && !titleShown){
+    if(mode === 'free'){
+      let f = (keys.w || keys.arrowup ? 1 : 0) - (keys.s || keys.arrowdown ? 1 : 0);
+      let r = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+      if(f || r){
+        const fx = -Math.sin(camYaw), fz = -Math.cos(camYaw);
+        const rx = -fz, rz = fx;
+        mvx = fx * f + rx * r;
+        mvz = fz * f + rz * r;
+        const len = Math.hypot(mvx, mvz);
+        mvx /= len;
+        mvz /= len;
+        let nx = scout.position.x + mvx * player.speed * dt;
+        let nz = scout.position.z + mvz * player.speed * dt;
+        const solved = resolveCollision(nx, nz);
+        nx = solved[0];
+        nz = solved[1];
+        const rr = Math.hypot(nx, nz);
+        if(rr > WORLD_R - 4){ nx *= (WORLD_R - 4) / rr; nz *= (WORLD_R - 4) / rr; }
+        moving = Math.hypot(nx - scout.position.x, nz - scout.position.z) > player.speed * dt * 0.08;
+        scout.position.x = nx;
+        scout.position.z = nz;
+      }
+    }else{
+      const g = guidedTick(dt);
+      mvx = g.mvx;
+      mvz = g.mvz;
+      moving = g.moving;
+      const rr = Math.hypot(scout.position.x, scout.position.z);
+      if(rr > WORLD_R - 4){
+        scout.position.x *= (WORLD_R - 4) / rr;
+        scout.position.z *= (WORLD_R - 4) / rr;
+      }
+    }
+    if(moving){
+      player.yaw = shortestLerpAngle(player.yaw, Math.atan2(mvx, mvz), 1 - Math.pow(0.0001, dt));
+      if(clockT - lastDragT > 2.2){
+        camYaw = shortestLerpAngle(camYaw, Math.atan2(-mvx, -mvz), 1 - Math.pow(0.25, dt));
+      }
+    }
+  }
+
+  scout.rotation.y = player.yaw;
+  if(player.vy !== 0 || player.jy > 0){
+    player.vy -= 26 * dt;
+    player.jy += player.vy * dt;
+    if(player.jy <= 0){ player.jy = 0; player.vy = 0; player.landT = 0.18; }
+  }
+  const hop = moving ? Math.abs(Math.sin(clockT * 10)) * 0.26 * bobAmp : Math.sin(clockT * 2) * 0.05 * bobAmp;
+  if(player.popT > 0) player.popT -= dt * 3;
+  const pop = player.popT > 0 ? 1 + Math.sin(player.popT * Math.PI) * 0.22 : 1;
+  scout.position.y = player.jy > 0 ? player.jy : hop;
+  scout.scale.setScalar(pop);
+  scoutShadow.position.set(scout.position.x, 0.04, scout.position.z);
+  scoutShadow.scale.setScalar((1 - hop * 0.4) * Math.max(0.45, 1 - player.jy * 0.14));
+
+  if(titleShown){
+    const a = clockT * (RM ? 0.015 : 0.05);
+    camera.position.set(Math.sin(a) * 50, 32, Math.cos(a) * 50);
+    camera.lookAt(0, 2, 0);
+  }else{
+    const ty = scout.position.y + 1.5;
+    const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+    const px = scout.position.x + Math.sin(camYaw) * cp * camDist;
+    const pz = scout.position.z + Math.cos(camYaw) * cp * camDist;
+    const py = ty + sp * camDist;
+    const k = 1 - Math.pow(0.0005, dt);
+    camera.position.x += (px - camera.position.x) * k;
+    camera.position.y += (py - camera.position.y) * k;
+    camera.position.z += (pz - camera.position.z) * k;
+    camera.lookAt(scout.position.x, ty, scout.position.z);
+  }
+
+  renderer.render(scene, camera);
 }
 tick();
 
