@@ -4,11 +4,12 @@
 
                                    ],
                        "evidence":  [
-                                        ".workflow/S0-T1/results/verifier-result.md"
+                                        ".workflow/S0-T1/results/verifier-result.md",
+                                        ".workflow/S0-T2/results/verifier-result.md"
                                     ],
-                       "updated_at":  "2026-07-29T13:03:57-04:00",
+                       "updated_at":  "2026-07-29T13:09:05-04:00",
                        "stop_reason":  null,
-                       "next_runnable":  "S0-T2",
+                       "next_runnable":  "S0-GE",
                        "flags":  [
                                      "draining"
                                  ],
@@ -16,7 +17,8 @@
 
                                         ],
                        "completed_this_run":  [
-                                                  "S0-T1"
+                                                  "S0-T1",
+                                                  "S0-T2"
                                               ],
                        "status":  "idle",
                        "item_id":  null

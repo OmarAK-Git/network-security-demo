@@ -1,13 +1,13 @@
-# Active Context
+﻿# Active Context
 
 ## Current state
 
-Sprint 0 bootstrap is underway. `S0-T1` is done: vendored Three.js r160 and stub `index.html` exist and were skeptic-verified. Next runnable is `S0-T2` (WebGL detect + static fallback skeleton).
+Sprint 0 tasks complete through `S0-T2`. Next is gate `S0-GE` (offline shell). Vendored Three.js r160, stub shell, and WebGL/static fallback skeleton are skeptic-verified.
 
 ## Immediate focus
 
-1. Complete Sprint 0 (`S0-T2` → `S0-GE`).
-2. Continue through must-ship path to `S2-GE`.
+1. Pass `S0-GE`, then Sprint 1 vertical slice through `S1-GE`.
+2. Continue must-ship path to `S2-GE`.
 3. Do not begin Sprint 3 before `S2-GE` passes.
 
 ## Locked constraints
@@ -22,4 +22,4 @@ Sprint 0 bootstrap is underway. `S0-T1` is done: vendored Three.js r160 and stub
 ## Active risks
 
 - Confirm `file://` ES-module behavior on the presentation laptop.
-- Keep the static fallback presentation-complete for WebGL failure (S0-T2 / S2-T3).
+- Keep the static fallback presentation-complete for WebGL failure (S2-T3 fills content).

@@ -91,7 +91,7 @@
                   {
                       "id":  "S0-T2",
                       "title":  "WebGL detect + static fallback skeleton",
-                      "status":  "pending",
+                      "status":  "done",
                       "tier":  "T2",
                       "type":  "task",
                       "priority":  "must",
@@ -123,10 +123,12 @@
                       "implementation_agent":  "implementer",
                       "verification_agent":  "skeptic-verifier",
                       "run_dir":  ".workflow/S0-T2",
-                      "attempts":  0,
+                      "attempts":  1,
                       "max_retries":  1,
                       "evidence":  [
-
+                                       ".workflow/S0-T2/results/verifier-result.md",
+                                       ".workflow/S0-T2/results/code-review-result.md",
+                                       ".workflow/S0-T2/results/implementer-result.md"
                                    ]
                   },
                   {

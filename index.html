@@ -9,7 +9,7 @@
   2. No network required at runtime — system font stacks only.
   3. Test: start .\index.html  (fallback: npx --yes serve -l 5173 .)
   4. Confirm title chrome appears and DevTools console has no 404 on Three.
-  5. If WebGL fails, #fallback will be populated in S0-T2 (stub empty for now).
+  5. If WebGL fails, #fallback shows static findings from window.GAME (S0-T2).
 
   PRESENTER CONTROLS (full wiring in later sprints):
     Space / Enter   start from title screen
@@ -59,6 +59,7 @@
   #title .sub{ font-family:var(--mono); font-weight:700; font-size:clamp(18px,2.4vw,28px); margin-top:14px; color:var(--ink-soft); }
   #title .theme{ font-family:var(--hand); font-size:clamp(20px,2.4vw,28px); color:var(--coral-deep); margin-top:20px; font-style:italic; }
   #title .press{ font-family:var(--mono); font-size:16px; font-weight:700; margin-top:28px; color:var(--ink); animation:pulse 2.2s ease-in-out infinite; }
+  #title.hidden{ opacity:0; pointer-events:none; }
   @keyframes pulse{ 50%{ opacity:.55; } }
 
   .hud{ position:fixed; z-index:40; user-select:none; }
@@ -99,6 +100,20 @@
     position:fixed; inset:0; z-index:90; display:none; overflow:auto;
     background:var(--cream); padding:48px 24px;
   }
+  #fallback.on{ display:block; }
+  #fallback .wrap{ max-width:760px; margin:0 auto; }
+  #fallback .tchrome{ font-family:var(--mono); font-size:13px; color:var(--ink-mute); letter-spacing:.14em; margin-bottom:20px; }
+  #fallback h1{ font-family:var(--mono); font-weight:800; font-size:clamp(36px,6vw,60px); line-height:1.05; }
+  #fallback h1 .cc{ color:var(--coral); }
+  #fallback .sub{ font-family:var(--mono); font-weight:700; font-size:22px; color:var(--ink-soft); margin-top:8px; }
+  #fallback .theme{ font-family:var(--hand); font-size:26px; color:var(--coral-deep); margin-top:14px; }
+  #fallback .meta{ font-family:var(--mono); font-size:14px; color:var(--ink-soft); margin-top:16px; line-height:1.9; }
+  #fallback h3{ font-family:var(--mono); font-size:13px; font-weight:700; letter-spacing:.2em; text-transform:lowercase; color:var(--coral); margin:34px 0 10px; }
+  #fallback .frow{ display:flex; gap:16px; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  #fallback .frow .t{ font-family:var(--mono); font-weight:700; color:var(--coral-deep); min-width:64px; }
+  #fallback .frow .n{ font-weight:600; min-width:150px; flex:1; }
+  #fallback .frow .w{ color:var(--ink-soft); flex:2; }
+  #fallback .why{ font-size:12.5px; color:var(--ink-mute); margin-top:40px; font-family:var(--mono); }
 </style>
 
 <script type="importmap">
@@ -142,8 +157,67 @@
 
 <div id="fallback"></div>
 
+<script>
+  // EDIT BEFORE THE TALK — full content paste in S2-T1
+  window.GAME = {
+    title: {
+      chrome: '~/acme-exposure-hunt',
+      heading: 'ACME',
+      headingRest: 'Exposure Hunt',
+      sub: 'three passes · NMAP · Burp · Threat Modeling',
+      theme: 'what each lens sees — and what it misses',
+      meta: 'Lab 3 · solo demo · ~10 minutes · guided tour recommended for the talk'
+    },
+    findings: [
+      { id: 'stub-nmap-1', stage: 'nmap', t: 'NMAP finding (placeholder)', explanation: 'Full drafted copy arrives in S2-T1.' },
+      { id: 'stub-nmap-2', stage: 'nmap', t: 'Forgotten exposure (placeholder)', explanation: 'Stub row for static fallback layout.' },
+      { id: 'stub-nmap-3', stage: 'nmap', t: 'NMAP impact (placeholder)', explanation: 'Stub row for static fallback layout.' },
+      { id: 'stub-burp-1', stage: 'burp', t: 'Burp intercept (placeholder)', explanation: 'Stub row for static fallback layout.' },
+      { id: 'stub-burp-2', stage: 'burp', t: 'IDOR (placeholder)', explanation: 'Stub row for static fallback layout.' },
+      { id: 'stub-burp-3', stage: 'burp', t: 'Burp impact (placeholder)', explanation: 'Stub row for static fallback layout.' },
+      { id: 'stub-threat-1', stage: 'threat', t: 'Threat modeling (placeholder)', explanation: 'Stub row for static fallback layout.' },
+      { id: 'stub-threat-2', stage: 'threat', t: 'Cross-environment breach (placeholder)', explanation: 'Stub row for static fallback layout.' }
+    ]
+  };
+
+  window.__worldBooted = false;
+  window.showFallback = function(reason){
+    var f = document.getElementById('fallback');
+    if(!f || f.classList.contains('on')) return;
+    var g = window.GAME || {};
+    var ti = g.title || {};
+    var rows = (g.findings || []).map(function(fd, i){
+      var num = (i + 1 < 10 ? '0' : '') + (i + 1);
+      return '<div class="frow"><span class="t">' + num + '</span><span class="n">' + fd.t + '</span><span class="w">' + fd.explanation + '</span></div>';
+    }).join('');
+    f.innerHTML =
+      '<div class="wrap">' +
+      '<div class="tchrome">' + (ti.chrome || '~/acme-exposure-hunt') + ' · static mode</div>' +
+      '<h1><span class="cc">' + (ti.heading || 'ACME') + '</span> ' + (ti.headingRest || 'Exposure Hunt') + '</h1>' +
+      '<div class="sub">' + (ti.sub || '') + '</div>' +
+      '<div class="theme">' + (ti.theme || '') + '</div>' +
+      '<div class="meta">' + (ti.meta || '') + '</div>' +
+      '<h3>findings</h3>' +
+      '<div id="fallback-findings">' + rows + '</div>' +
+      '<div class="why">static mode (' + reason + '). the playable world needs WebGL and local Three.js.</div>' +
+      '</div>';
+    f.classList.add('on');
+    var titleEl = document.getElementById('title');
+    if(titleEl) titleEl.classList.add('hidden');
+  };
+  setTimeout(function(){ if(!window.__worldBooted) window.showFallback('world did not load'); }, 8000);
+</script>
+
 <script type="module">
 import * as THREE from 'three';
+
+function webglOK(){
+  try{
+    const c = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  }catch(e){ return false; }
+}
+if(!webglOK()){ window.showFallback('WebGL unavailable'); throw new Error('no webgl'); }
 
 window.__worldBooted = true;
 

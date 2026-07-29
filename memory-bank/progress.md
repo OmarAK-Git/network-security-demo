@@ -1,24 +1,20 @@
-# Progress
+﻿# Progress
 
 ## Initialization
 
-- Product spec exists: `docs/game-spec.md`.
-- Implementation plan exists: `docs/game-plan.md`.
-- UAW harness and five agent roles are installed under `.claude/`.
-- Memory-bank and bounded autopilot scaffolding are initialized.
+- Product spec, plan, UAW harness, memory-bank, and autopilot scaffolding initialized.
 
 ## Game implementation
 
-- Sprint 0: `S0-T1` done (vendored Three r160 + stub `index.html`); `S0-T2` / `S0-GE` next.
-- Sprint 1: not started.
-- Sprint 2: not started.
-- Sprint 3: not started.
-- Current ship status: **not shippable**; shell exists but fallback and game loop are incomplete.
+- Sprint 0: `S0-T1` done; `S0-T2` done; `S0-GE` next.
+- Sprint 1–3: not started.
+- Current ship status: **not shippable**; offline shell + fallback skeleton exist, game loop incomplete.
 
 ## Evidence
 
 - S0-T1: `.workflow/S0-T1/results/verifier-result.md`
+- S0-T2: `.workflow/S0-T2/results/verifier-result.md`
 
 ## Next milestone
 
-Run `S0-T2` from `.workflow/autopilot-queue.json`. The presentation becomes must-ship complete only after `S2-GE` has verifier evidence.
+Run `S0-GE` (in-session Opus gate). Must-ship complete only after `S2-GE`.
